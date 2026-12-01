@@ -48,6 +48,7 @@ const TestsSection = lazy(() => import('./components/TestsSection'));
 const OCOfficialPage = lazy(() => import('./components/OCOfficialPage'));
 const OCPastPage = lazy(() => import('./components/OCPastPage'));
 const OCExtraPage = lazy(() => import('./components/OCExtraPage'));
+const CodeMonkeySection = lazy(() => import('./components/CodeMonkeySection'));
 
 // Root route
 const rootRoute = createRootRoute({
@@ -151,6 +152,13 @@ const ocExtraRoute = createRoute({
   component: OCExtraPage,
 });
 
+const codeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/code',
+  beforeLoad: authGuard,
+  component: CodeMonkeySection,
+});
+
 // Build route tree
 const routeTree = rootRoute.addChildren([
   loginRoute,
@@ -166,6 +174,7 @@ const routeTree = rootRoute.addChildren([
   ocRoute,
   ocPastRoute,
   ocExtraRoute,
+  codeRoute,
 ]);
 
 // Create router
