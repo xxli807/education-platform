@@ -26,10 +26,12 @@ import {
   AutoAwesome as OCExtraIcon,
   Logout as LogoutIcon,
   Refresh as RefreshIcon,
+  Code as CodeIcon,
 } from '@mui/icons-material';
 import { useCurrentUser, useLogoutMutation } from '../hooks/useAuth';
 import { db } from '../db/database';
 import { forceRefresh } from '../utils/forceRefresh';
+import { loadProgress, totalStars } from '../utils/codeMonkeyProgress';
 import type {
   MathSessionResult,
   ScienceSessionResult,
@@ -63,6 +65,7 @@ function Dashboard() {
   });
   const playStars = Number(localStorage.getItem('playTotalStars') || '0');
   const olympiadSolved = Number(localStorage.getItem('olympiadSolved') || '0');
+  const codeStars = totalStars(loadProgress());
 
   useEffect(() => {
     const loadStats = async () => {
@@ -408,6 +411,69 @@ function Dashboard() {
                   sx={{ color: palette.orange75, fontStyle: 'italic' }}
                 >
                   Tap to start playing! 🎈
+                </Typography>
+              )}
+            </CardContent>
+          </Card>
+        </Grid>
+
+        {/* Code Monkey Card */}
+        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+          <Card
+            sx={{
+              ...cardStyle,
+              background: `linear-gradient(135deg, ${palette.green950} 0%, ${palette.green800} 45%, ${palette.teal875} 100%)`,
+              border: `3px solid ${palette.green350}`,
+              '&:hover': {
+                ...cardStyle['&:hover'],
+                borderColor: palette.amber450,
+                boxShadow: `0 12px 36px ${withAlpha(palette.green350, 0.35)}`,
+              },
+            }}
+            onClick={() => navigate({ to: '/code' })}
+          >
+            <CardContent
+              sx={{
+                textAlign: 'center',
+                p: 3,
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+              }}
+            >
+              <CodeIcon sx={{ fontSize: 56, color: palette.amber450, mb: 1 }} />
+              <Typography
+                variant="h5"
+                sx={{
+                  color: palette.amber100,
+                  fontWeight: 'bold',
+                  mb: 1,
+                  letterSpacing: '1px',
+                }}
+              >
+                Code Monkey 🐵
+              </Typography>
+              <Typography
+                sx={{ color: palette.green100, mb: 2, fontSize: '0.95rem' }}
+              >
+                Write real code to help the monkey get the bananas!
+              </Typography>
+              {codeStars > 0 ? (
+                <Chip
+                  label={`⭐ ${codeStars} stars earned!`}
+                  sx={{
+                    fontWeight: 'bold',
+                    bgcolor: withAlpha(palette.white, 0.2),
+                    color: palette.white,
+                  }}
+                />
+              ) : (
+                <Typography
+                  variant="body2"
+                  sx={{ color: palette.green100, fontStyle: 'italic' }}
+                >
+                  step · turn · loops 🍌
                 </Typography>
               )}
             </CardContent>
