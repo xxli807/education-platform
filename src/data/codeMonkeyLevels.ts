@@ -26,6 +26,8 @@ export interface World {
   /** What this world teaches, shown above its levels. */
   blurb: string;
   commands: Command[];
+  /** Earned by finishing every level in the world (gold with all 3 stars). */
+  badge: { emoji: string; name: string };
   /** The new idea, shown on the first level of the world (and on request). */
   lesson?: { text: string; code: string };
   /** Show 10 / 20 / 30 / 40 number buttons too (for long loops). */
@@ -95,6 +97,7 @@ const USES_ELSE = {
 export const WORLDS: World[] = [
   {
     id: 1,
+    badge: { emoji: '🥾', name: 'Explorer' },
     title: 'First Steps',
     emoji: '👣',
     blurb: 'Make the monkey walk with `step`.',
@@ -102,6 +105,7 @@ export const WORLDS: World[] = [
   },
   {
     id: 2,
+    badge: { emoji: '🧭', name: 'Corner Turner' },
     title: 'Turning',
     emoji: '↪️',
     blurb: 'Turn corners with `turn left` and `turn right`.',
@@ -109,6 +113,7 @@ export const WORLDS: World[] = [
   },
   {
     id: 3,
+    badge: { emoji: '🔁', name: 'Loop Hero' },
     title: 'Loops',
     emoji: '🔁',
     blurb: 'Repeat code with `times` — less typing, more bananas!',
@@ -116,6 +121,7 @@ export const WORLDS: World[] = [
   },
   {
     id: 4,
+    badge: { emoji: '🏆', name: 'Loop Master' },
     title: 'Loop Master',
     emoji: '🏆',
     blurb: 'Loops, rocks and even a loop inside a loop.',
@@ -123,6 +129,7 @@ export const WORLDS: World[] = [
   },
   {
     id: 5,
+    badge: { emoji: '🧩', name: 'Trick Teacher' },
     title: 'Tricks',
     emoji: '🧩',
     blurb:
@@ -135,6 +142,7 @@ export const WORLDS: World[] = [
   },
   {
     id: 6,
+    badge: { emoji: '📦', name: 'Box Boss' },
     title: 'Number Boxes',
     emoji: '📦',
     blurb: 'Keep a number in a box (a **variable**) and change it as you go.',
@@ -154,6 +162,7 @@ export const WORLDS: World[] = [
   },
   {
     id: 7,
+    badge: { emoji: '🥷', name: 'Until Ninja' },
     title: 'Until',
     emoji: '🔄',
     blurb:
@@ -166,6 +175,7 @@ export const WORLDS: World[] = [
   },
   {
     id: 8,
+    badge: { emoji: '🧠', name: 'Smart Thinker' },
     title: 'If / Else',
     emoji: '🤔',
     blurb: 'Let the monkey **decide** what to do — and find his own way!',

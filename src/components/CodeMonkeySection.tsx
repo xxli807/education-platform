@@ -22,6 +22,7 @@ import {
   WORLDS,
   type Command,
   type Level,
+  type World,
 } from '../data/codeMonkeyLevels';
 import {
   caretLine,
@@ -50,6 +51,55 @@ import {
 
 const isUnlocked = (progress: Progress, index: number) =>
   index === 0 || !!progress[LEVELS[index - 1].id]?.stars;
+
+const levelsOf = (worldId: number) => LEVELS.filter(l => l.world === worldId);
+/** Every level in the world solved: the world's badge is earned. */
+const worldDone = (progress: Progress, worldId: number) =>
+  levelsOf(worldId).every(l => !!progress[l.id]?.stars);
+/** Every level in the world on 3 stars: the badge turns gold. */
+const worldGold = (progress: Progress, worldId: number) =>
+  levelsOf(worldId).every(l => progress[l.id]?.stars === 3);
+const allDone = (progress: Progress) =>
+  LEVELS.every(l => !!progress[l.id]?.stars);
+
+/** The logged-in child's name, for the cheers and the certificate. */
+function playerName(): string {
+  try {
+    const name = JSON.parse(localStorage.getItem('user') || '{}').username;
+    return typeof name === 'string' && name.trim() ? name.trim() : 'Coder';
+  } catch {
+    return 'Coder';
+  }
+}
+
+const pick = <T,>(list: T[]): T =>
+  list[Math.floor(Math.random() * list.length)];
+
+/** A fresh cheer for each win, bigger for 3 stars. */
+function cheerFor(stars: number, name: string): string {
+  return stars === 3
+    ? pick([
+        `Banana-tastic, ${name}! 🍌`,
+        `${name}, you’re a coding superstar! 🌟`,
+        'Perfect code — the monkey is doing a happy dance! 💃',
+        'Genius! Short and smart code! 🧠',
+        'Wow! You think like a real programmer! 💻',
+        `Super-duper, ${name}! ⭐⭐⭐`,
+      ])
+    : pick([
+        `You did it, ${name}! 🎉`,
+        'Yum! All the bananas! 🍌',
+        'Great job — the monkey is full! 😋',
+        'Nice coding! The monkey says thank you! 🐵',
+      ]);
+}
+
+/** Encouragement for the first few tries that don't work out. */
+const KEEP_GOING = [
+  'Every coder fixes mistakes — that’s how you learn! 💪',
+  'So close! Look at the line in red and try again. 🔍',
+  'Don’t give up — real programmers try lots of times! 🚀',
+];
 
 const C = {
   pageBg: `linear-gradient(160deg, ${palette.navy950} 0%, ${palette.green950} 55%, ${palette.teal950} 100%)`,
@@ -158,6 +208,31 @@ function LevelSelect({
           {LEVELS[nextUp].title}
         </Button>
       )}
+      {allDone(progress) && (
+        <Box
+          sx={{
+            mb: 2,
+            p: 2.5,
+            borderRadius: '18px',
+            textAlign: 'center',
+            color: C.text,
+            bgcolor: withAlpha(palette.amber450, 0.1),
+            border: `3px double ${palette.amber450}`,
+          }}
+        >
+          <Typography
+            sx={{ fontWeight: 900, fontSize: '1.4rem', color: C.heading }}
+          >
+            🏆 Code Master Certificate
+          </Typography>
+          <Typography sx={{ mt: 0.5 }}>
+            This certifies that <strong>{playerName()}</strong> finished all{' '}
+            {LEVELS.length} Code Monkey levels and earned {totalStars(progress)}{' '}
+            stars!
+          </Typography>
+        </Box>
+      )}
+      <BadgeShelf progress={progress} />
       <Box
         sx={{
           mb: 3,
@@ -260,6 +335,12 @@ function LevelSelect({
 
 const DIR_INDEX = { N: 0, E: 1, S: 2, W: 3 } as const;
 
+const happyBounce = keyframes`
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-22%) scale(1.15); }
+  60% { transform: translateY(0) scale(0.95); }
+`;
+
 const bumpShake = keyframes`
   0%, 100% { transform: translate(0, 0); }
   20% { transform: translate(-6%, 0); }
@@ -273,11 +354,14 @@ function Board({
   frame,
   trail,
   stepMs,
+  celebrate,
 }: {
   map: LevelMap;
   frame: Frame | null;
   trail: Set<string>;
   stepMs: number;
+  /** The monkey bounces for joy after a win. */
+  celebrate?: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -386,10 +470,15 @@ function Board({
               justifyContent: 'center',
               fontSize: cell * 0.66,
               lineHeight: 1,
-              animation: frame?.bump ? `${bumpShake} 0.45s ease` : 'none',
+              animation: frame?.bump
+                ? `${bumpShake} 0.45s ease`
+                : celebrate
+                  ? `${happyBounce} 0.6s ease 4`
+                  : 'none',
+              '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
             }}
           >
-            {frame?.bump ? '🙊' : '🐵'}
+            {frame?.bump ? '🙊' : celebrate ? '🙌' : '🐵'}
           </Box>
           <Box
             aria-hidden
@@ -608,6 +697,279 @@ const chipSx = (color: string) => ({
   },
 });
 
+// ─── Celebrations ────────────────────────────────────────────────────────────
+
+const confettiFall = keyframes`
+  0% { transform: translateY(-12vh) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+`;
+
+const CONFETTI = ['🍌', '⭐', '🎉', '✨', '🌟', '🍌'];
+// Spread out evenly-ish without randomness, so every win looks lively.
+const PIECES = Array.from({ length: 28 }, (_, i) => ({
+  emoji: CONFETTI[i % CONFETTI.length],
+  left: (i * 37) % 100,
+  delay: ((i * 7) % 10) * 0.07,
+  duration: 1.9 + ((i * 13) % 10) * 0.09,
+  size: 1.3 + ((i * 5) % 4) * 0.3,
+}));
+
+/** A shower of bananas and stars across the screen after a win. */
+function Confetti() {
+  return (
+    <Box
+      aria-hidden
+      sx={{
+        position: 'fixed',
+        inset: 0,
+        pointerEvents: 'none',
+        overflow: 'hidden',
+        zIndex: 1250,
+        '@media (prefers-reduced-motion: reduce)': { display: 'none' },
+      }}
+    >
+      {PIECES.map((p, i) => (
+        <Box
+          key={i}
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: `${p.left}%`,
+            fontSize: `${p.size}rem`,
+            opacity: 0,
+            animation: `${confettiFall} ${p.duration}s ease-in ${p.delay}s 1 forwards`,
+          }}
+        >
+          {p.emoji}
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+const awardPop = keyframes`
+  0% { transform: scale(0.4) rotate(-12deg); opacity: 0; }
+  60% { transform: scale(1.12) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); }
+`;
+
+function BadgeIcon({
+  world,
+  gold,
+  size = 72,
+}: {
+  world: World;
+  gold?: boolean;
+  size?: number;
+}) {
+  return (
+    <Box
+      sx={{
+        width: size,
+        height: size,
+        mx: 'auto',
+        borderRadius: '50%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: size * 0.5,
+        bgcolor: gold
+          ? withAlpha(palette.amber775, 0.25)
+          : withAlpha(palette.white, 0.1),
+        border: `${Math.max(3, size / 18)}px solid ${gold ? palette.amber775 : palette.green350}`,
+        boxShadow: gold
+          ? `0 0 18px ${withAlpha(palette.amber775, 0.6)}`
+          : 'none',
+      }}
+    >
+      {world.badge.emoji}
+    </Box>
+  );
+}
+
+/** The pop-up for a new badge, a gold badge, or finishing every level. */
+function AwardDialog({
+  award,
+  onClose,
+  onNext,
+}: {
+  award: Award;
+  onClose: () => void;
+  onNext?: () => void;
+}) {
+  const name = playerName();
+  return (
+    <Box
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="award-title"
+      onClick={onClose}
+      sx={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 1300,
+        bgcolor: withAlpha(palette.black, 0.65),
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        p: 2,
+      }}
+    >
+      <Box
+        onClick={e => e.stopPropagation()}
+        sx={{
+          width: '100%',
+          maxWidth: 420,
+          p: 3,
+          borderRadius: '24px',
+          textAlign: 'center',
+          color: C.text,
+          background: `linear-gradient(160deg, ${palette.green875} 0%, ${palette.navy800} 100%)`,
+          border: `3px solid ${palette.amber450}`,
+          boxShadow: `0 12px 40px ${withAlpha(palette.black, 0.6)}`,
+          animation: `${awardPop} 0.6s ease`,
+          '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+        }}
+      >
+        {award.badge && (
+          <>
+            <Typography
+              id="award-title"
+              sx={{
+                color: C.heading,
+                fontWeight: 900,
+                fontSize: '1.5rem',
+                mb: 1.5,
+              }}
+            >
+              {award.gold ? '🌟 Gold badge!' : '🏅 New badge!'}
+            </Typography>
+            <BadgeIcon world={award.badge} gold={award.gold} size={110} />
+            <Typography sx={{ mt: 1.5, fontWeight: 900, fontSize: '1.35rem' }}>
+              {award.badge.badge.name}
+            </Typography>
+            <Typography sx={{ mt: 0.5, color: C.muted }}>
+              {award.gold
+                ? `Every level in World ${award.badge.id} on 3 stars. Amazing, ${name}!`
+                : `You finished World ${award.badge.id}: ${award.badge.title}. Well done, ${name}!`}
+            </Typography>
+          </>
+        )}
+        {award.master && (
+          <Box
+            sx={{
+              mt: award.badge ? 2.5 : 0,
+              p: 2,
+              borderRadius: '16px',
+              bgcolor: withAlpha(palette.amber450, 0.12),
+              border: `2px dashed ${palette.amber450}`,
+            }}
+          >
+            <Typography
+              id={award.badge ? undefined : 'award-title'}
+              sx={{ fontWeight: 900, fontSize: '1.3rem', color: C.heading }}
+            >
+              🏆 Code Master Certificate
+            </Typography>
+            <Typography sx={{ mt: 0.5 }}>
+              {name} finished all {LEVELS.length} Code Monkey levels!
+            </Typography>
+          </Box>
+        )}
+        <Box
+          sx={{
+            mt: 2.5,
+            display: 'flex',
+            gap: 1,
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+          }}
+        >
+          <Button onClick={onClose} sx={chipSx(palette.slate775)}>
+            Yay! 🎉
+          </Button>
+          {onNext && (
+            <Button onClick={onNext} sx={chipSx(palette.green575)}>
+              Next level ▶
+            </Button>
+          )}
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+/** Every world's badge: earned ones shine, gold for all 3 stars. */
+function BadgeShelf({ progress }: { progress: Progress }) {
+  const earned = WORLDS.filter(w => worldDone(progress, w.id)).length;
+  return (
+    <Box
+      sx={{
+        mb: 3,
+        p: 2,
+        borderRadius: '16px',
+        bgcolor: C.panel,
+        border: `1px solid ${C.border}`,
+        color: C.text,
+      }}
+    >
+      <Typography sx={{ fontWeight: 800, color: C.heading, mb: 1.5 }}>
+        🏅 Your badges · {earned} of {WORLDS.length}
+      </Typography>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: 'repeat(4, 1fr)', md: 'repeat(8, 1fr)' },
+          gap: 1.5,
+        }}
+      >
+        {WORLDS.map(w => {
+          const done = worldDone(progress, w.id);
+          const gold = worldGold(progress, w.id);
+          return (
+            <Box
+              key={w.id}
+              aria-label={`${w.badge.name} badge: ${done ? (gold ? 'gold' : 'earned') : 'not earned yet'}`}
+              sx={{ textAlign: 'center', opacity: done ? 1 : 0.4 }}
+            >
+              {done ? (
+                <BadgeIcon world={w} gold={gold} size={54} />
+              ) : (
+                <Box
+                  sx={{
+                    width: 54,
+                    height: 54,
+                    mx: 'auto',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 24,
+                    border: `3px dashed ${withAlpha(palette.white, 0.35)}`,
+                  }}
+                >
+                  🔒
+                </Box>
+              )}
+              <Typography
+                sx={{
+                  mt: 0.5,
+                  fontSize: '0.75rem',
+                  lineHeight: 1.2,
+                  fontWeight: 700,
+                }}
+              >
+                {w.badge.name}
+              </Typography>
+            </Box>
+          );
+        })}
+      </Box>
+    </Box>
+  );
+}
+
 // ─── Lesson box ──────────────────────────────────────────────────────────────
 
 /** The world's new idea with an example, open on the world's first level. */
@@ -678,8 +1040,23 @@ function LessonBox({
 
 // ─── Level screen ────────────────────────────────────────────────────────────
 
+/** What finishing this level earned, shown in a pop-up. */
+interface Award {
+  /** The world's badge, earned just now (or turned gold just now). */
+  badge?: World;
+  gold?: boolean;
+  /** Every level is now done. */
+  master?: boolean;
+}
+
 type Outcome =
-  | { kind: 'win'; stars: 1 | 2 | 3; lines: number }
+  | {
+      kind: 'win';
+      stars: 1 | 2 | 3;
+      lines: number;
+      cheer: string;
+      award?: Award;
+    }
   | { kind: 'bump'; what: 'rock' | 'edge'; line: number }
   | { kind: 'hungry'; left: number }
   | { kind: 'needs'; message: string }
@@ -722,6 +1099,8 @@ function LevelScreen({
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [showHint, setShowHint] = useState(false);
   const pendingOutcome = useRef<Outcome | null>(null);
+  const [tries, setTries] = useState(0);
+  const [award, setAward] = useState<Award | null>(null);
   // Read by the run timer, which shouldn't restart when these change.
   const bestRef = useRef(0);
   bestRef.current = progress[level.id]?.stars ?? 0;
@@ -796,6 +1175,7 @@ function LevelScreen({
           const result = pendingOutcome.current;
           setRunning(false);
           setOutcome(result);
+          if (result?.kind === 'win' && result.award) setAward(result.award);
           if (result?.kind === 'win' && result.stars > bestRef.current) {
             onProgress(level.id, {
               stars: result.stars,
@@ -828,7 +1208,27 @@ function LevelScreen({
     } else if (sim.solved) {
       const lines = countCodeLines(code);
       const stars = starsFor(lines, level.target);
-      result = { kind: 'win', stars, lines };
+      // Progress as it will be after this win, to spot new badges.
+      const after: Progress = {
+        ...progress,
+        [level.id]: { ...progress[level.id], stars: Math.max(stars, best) },
+      };
+      const award: Award = {};
+      if (worldDone(after, level.world) && !worldDone(progress, level.world)) {
+        award.badge = world;
+      }
+      if (worldGold(after, level.world) && !worldGold(progress, level.world)) {
+        award.badge = world;
+        award.gold = true;
+      }
+      if (allDone(after) && !allDone(progress)) award.master = true;
+      result = {
+        kind: 'win',
+        stars,
+        lines,
+        cheer: cheerFor(stars, playerName()),
+        award: award.badge || award.master ? award : undefined,
+      };
     } else if (sim.error) {
       result = { kind: 'error', ...sim.error };
     } else if (sim.bump) {
@@ -836,6 +1236,7 @@ function LevelScreen({
     } else {
       result = { kind: 'hungry', left: sim.bananasLeft };
     }
+    if (result.kind !== 'win') setTries(t => t + 1);
     pendingOutcome.current = result;
     setOutcome(null);
     setFrames(sim.frames);
@@ -863,6 +1264,23 @@ function LevelScreen({
     applyEdit(insertCommand(code, caretRef.current, text));
   };
 
+  // After this level: how far through the world and the whole game.
+  const solvedAfter = LEVELS.filter(
+    l => l.id === level.id || !!progress[l.id]?.stars
+  ).length;
+  const worldLeft = levelsOf(level.world).filter(
+    l => l.id !== level.id && !progress[l.id]?.stars
+  ).length;
+  const progressLine =
+    `✅ ${solvedAfter} of ${LEVELS.length} levels done` +
+    (worldLeft > 0
+      ? ` · ${worldLeft} more to earn the ${world.badge.emoji} ${world.badge.name} badge!`
+      : '');
+  const keepGoing =
+    tries > 0 && outcome && outcome.kind !== 'win'
+      ? KEEP_GOING[(tries - 1) % KEEP_GOING.length]
+      : null;
+
   const outcomeView = outcome && (
     <Box
       role="status"
@@ -881,13 +1299,16 @@ function LevelScreen({
       {outcome.kind === 'win' ? (
         <>
           <Typography sx={{ fontWeight: 900, fontSize: '1.4rem' }}>
-            🎉 Yum! All the bananas!
+            {outcome.cheer}
           </Typography>
           <Stars n={outcome.stars} size="1.8rem" />
           <Typography sx={{ mt: 0.5 }}>
             {outcome.stars === 3
               ? `Perfect — just ${outcome.lines} line${outcome.lines === 1 ? '' : 's'} of code!`
               : `You used ${outcome.lines} lines. Can you do it in ${level.target} for ⭐⭐⭐?`}
+          </Typography>
+          <Typography sx={{ mt: 0.75, color: C.muted, fontSize: '0.95rem' }}>
+            {progressLine}
           </Typography>
           {nextWorld && (
             <Typography sx={{ mt: 1, fontWeight: 800 }}>
@@ -934,6 +1355,14 @@ function LevelScreen({
       ) : (
         <Typography sx={{ fontWeight: 800, fontSize: '1.05rem' }}>
           🤔 Line {outcome.line}: {outcome.message}
+        </Typography>
+      )}
+      {keepGoing && (
+        <Typography sx={{ mt: 0.75, color: C.muted }}>
+          {keepGoing}
+          {tries >= 3 &&
+            !showHint &&
+            ' Tap “Need a hint?” at the top for help.'}
         </Typography>
       )}
     </Box>
@@ -1018,7 +1447,13 @@ function LevelScreen({
         }}
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Board map={level.map} frame={frame} trail={trail} stepMs={stepMs} />
+          <Board
+            map={level.map}
+            frame={frame}
+            trail={trail}
+            stepMs={stepMs}
+            celebrate={outcome?.kind === 'win'}
+          />
           {outcomeView}
         </Box>
 
@@ -1177,6 +1612,23 @@ function LevelScreen({
           </Box>
         </Box>
       </Box>
+      {outcome?.kind === 'win' && (
+        <Confetti key={outcome.cheer + outcome.lines} />
+      )}
+      {award && (
+        <AwardDialog
+          award={award}
+          onClose={() => setAward(null)}
+          onNext={
+            hasNext
+              ? () => {
+                  setAward(null);
+                  onNext();
+                }
+              : undefined
+          }
+        />
+      )}
     </Box>
   );
 }
