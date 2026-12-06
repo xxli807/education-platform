@@ -1,11 +1,23 @@
-import type { LevelMap } from '../utils/codeMonkey';
+import type { Dir, LevelMap, Pos } from '../utils/codeMonkey';
 
 // Code Monkey levels, in play order. Coordinates are (x, y) squares with
 // (0, 0) at the top-left. `target` is the fewest lines of code needed for 3
 // stars; `solution` is a reference answer used to check every level can be
 // solved in `target` lines (it is never shown to the player).
 
-export type Command = 'step' | 'turnLeft' | 'turnRight' | 'times';
+export type Command =
+  | 'step'
+  | 'turnLeft'
+  | 'turnRight'
+  | 'times'
+  | 'trick'
+  | 'setVar'
+  | 'stepVar'
+  | 'addVar'
+  | 'until'
+  | 'ifBlocked'
+  | 'ifNotBlocked'
+  | 'else';
 
 export interface World {
   id: number;
@@ -14,6 +26,10 @@ export interface World {
   /** What this world teaches, shown above its levels. */
   blurb: string;
   commands: Command[];
+  /** The new idea, shown on the first level of the world (and on request). */
+  lesson?: { text: string; code: string };
+  /** Show 10 / 20 / 30 / 40 number buttons too (for long loops). */
+  tens?: boolean;
 }
 
 export interface Level {
@@ -29,7 +45,52 @@ export interface Level {
   solution: string;
   /** Code already in the editor when the level opens. */
   starter?: string;
+  /** The idea this level practises: no stars until the code uses it. */
+  mustUse?: { pattern: string; message: string };
 }
+
+/**
+ * A board drawn as text, one string per row: `.` grass, `#` rock, `B` banana,
+ * and the monkey as `>` `<` `^` `v` facing that way.
+ */
+function grid(rows: string[]): LevelMap {
+  const bananas: Pos[] = [];
+  const rocks: Pos[] = [];
+  let start: (Pos & { dir: Dir }) | null = null;
+  const dirs: Record<string, Dir> = { '>': 'E', '<': 'W', '^': 'N', v: 'S' };
+  rows.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (ch === '#') rocks.push({ x, y });
+      else if (ch === 'B') bananas.push({ x, y });
+      else if (dirs[ch]) start = { x, y, dir: dirs[ch] };
+    })
+  );
+  if (!start) throw new Error('grid has no monkey');
+  return { cols: rows[0].length, rows: rows.length, start, bananas, rocks };
+}
+
+const USES_TRICK = {
+  pattern: '^\\s*[a-z_][a-z0-9_]*\\s*\\(\\s*\\)',
+  message:
+    'This level is about tricks — teach one with “name = ->” and use it!',
+};
+const USES_VARIABLE = {
+  pattern: '^\\s*step [a-z_]',
+  message:
+    'This level is about boxes — put a number in a box like “x = 3”, then “step x”!',
+};
+const USES_UNTIL = {
+  pattern: '^\\s*until\\b',
+  message: 'This level is about “until” — let the monkey check for himself!',
+};
+const USES_IF = {
+  pattern: '^\\s*if\\b',
+  message: 'This level is about “if” — let the monkey decide for himself!',
+};
+const USES_ELSE = {
+  pattern: '^\\s*else\\b',
+  message: 'This level is about “else” — tell the monkey what to do otherwise!',
+};
 
 export const WORLDS: World[] = [
   {
@@ -59,6 +120,71 @@ export const WORLDS: World[] = [
     emoji: '🏆',
     blurb: 'Loops, rocks and even a loop inside a loop.',
     commands: ['step', 'turnLeft', 'turnRight', 'times'],
+  },
+  {
+    id: 5,
+    title: 'Tricks',
+    emoji: '🧩',
+    blurb:
+      'Teach the monkey a new trick (a **function**) and use it again and again.',
+    commands: ['step', 'turnLeft', 'turnRight', 'times', 'trick'],
+    lesson: {
+      text: 'A **trick** is a name for some moves. Write the name, then `= ->`, and push its moves in under it. Use the trick by writing its name with brackets: `hop()`.',
+      code: 'hop = ->      # teach the trick\n  turn left\n  step 1\n  turn right\n  step 1\nhop()         # do the trick\nhop()         # and again!',
+    },
+  },
+  {
+    id: 6,
+    title: 'Number Boxes',
+    emoji: '📦',
+    blurb: 'Keep a number in a box (a **variable**) and change it as you go.',
+    commands: [
+      'step',
+      'turnLeft',
+      'turnRight',
+      'times',
+      'setVar',
+      'stepVar',
+      'addVar',
+    ],
+    lesson: {
+      text: 'A **box** (a variable) holds a number. `x = 3` puts 3 in the box called x, and `step x` steps 3. `x = x + 1` makes the number in the box one bigger — perfect for paths that grow!',
+      code: 'x = 1\n4.times ->\n  step x       # 1, then 2, 3, 4\n  turn left\n  x = x + 1    # the box gets bigger',
+    },
+  },
+  {
+    id: 7,
+    title: 'Until',
+    emoji: '🔄',
+    blurb:
+      'A loop that stops **by itself** when the monkey reaches a rock or the edge.',
+    commands: ['step', 'turnLeft', 'turnRight', 'times', 'until'],
+    lesson: {
+      text: '`until blocked ->` repeats the lines under it **until** there is a rock or the edge right in front of the monkey. You don’t have to count the squares any more!',
+      code: 'until blocked ->   # keep going…\n  step              # …until a rock is in front\nturn left',
+    },
+  },
+  {
+    id: 8,
+    title: 'If / Else',
+    emoji: '🤔',
+    blurb: 'Let the monkey **decide** what to do — and find his own way!',
+    commands: [
+      'step',
+      'turnLeft',
+      'turnRight',
+      'times',
+      'until',
+      'ifBlocked',
+      'ifNotBlocked',
+      'else',
+      'trick',
+    ],
+    tens: true,
+    lesson: {
+      text: '`if blocked ->` runs the lines under it **only if** a rock or the edge is in front. `else ->` says what to do **otherwise**. Inside a loop, the monkey checks again every time round.',
+      code: '30.times ->\n  if blocked ->\n    turn right   # wall? turn\n  else ->\n    step         # clear? walk',
+    },
   },
 ];
 
@@ -499,5 +625,374 @@ export const LEVELS: Level[] = [
     target: 5,
     solution: '2.times ->\n  4.times ->\n    step 2\n    turn left\n  step 4',
     starter: '2.times ->\n  4.times ->\n    step 2',
+  },
+
+  // ── World 5: Tricks (functions) ──
+  {
+    id: '5-1',
+    world: 5,
+    title: 'The Hop Trick',
+    intro:
+      'We already taught the monkey a trick called **hop**. Use it to climb the stairs — tap **📣 hop()** to add it!',
+    hint: 'Each `hop()` climbs one stair. How many stairs are there?',
+    map: grid(['......', '......', '...B..', '..B...', '.B....', '>.....']),
+    target: 8,
+    solution:
+      'hop = ->\n  turn left\n  step 1\n  turn right\n  step 1\nhop()\nhop()\nhop()',
+    starter: 'hop = ->\n  turn left\n  step 1\n  turn right\n  step 1\n',
+    mustUse: {
+      pattern: '^\\s*hop\\s*\\(',
+      message: 'Use the hop trick: write “hop()”.',
+    },
+  },
+  {
+    id: '5-2',
+    world: 5,
+    title: 'Square Trick',
+    intro:
+      'Teach your own trick called **square** that walks a little square. Then use it three times — with some walking in between.',
+    hint: '`square = ->` with `4.times ->`, `step 2`, `turn left` pushed in under it. Then: `square()`, `step 3`, `square()`, `turn left`, `step 3`, `turn right`, `square()`.',
+    map: grid([
+      '...B.B.',
+      '.......',
+      '.....B.',
+      'B.BBBB.',
+      '.......',
+      '>.B..B.',
+    ]),
+    target: 11,
+    solution:
+      'square = ->\n  4.times ->\n    step 2\n    turn left\nsquare()\nstep 3\nsquare()\nturn left\nstep 3\nturn right\nsquare()',
+    mustUse: USES_TRICK,
+  },
+  {
+    id: '5-3',
+    world: 5,
+    title: 'Turn Around',
+    intro:
+      'Teach a trick called **back** that turns the monkey all the way around. Fetch the bananas at the end of each path and come back.',
+    hint: '`back = ->` with two `turn left`s. Then 4 times: `step 3`, `back()`, `step 3`, `turn left`.',
+    map: grid([
+      '###B###',
+      '###.###',
+      '###.###',
+      'B..^..B',
+      '###.###',
+      '###.###',
+      '###B###',
+    ]),
+    target: 8,
+    solution:
+      'back = ->\n  turn left\n  turn left\n4.times ->\n  step 3\n  back()\n  step 3\n  turn left',
+    mustUse: {
+      pattern: '^\\s*back\\s*\\(',
+      message: 'Use your back trick: write “back()”.',
+    },
+  },
+  {
+    id: '5-4',
+    world: 5,
+    title: 'Up and Down',
+    intro:
+      'Two tricks! **up** climbs a stair and **down** goes down one. The mountain goes up, up, down, up, down, down.',
+    hint: '`up = ->`: turn left, step 1, turn right, step 1. `down = ->`: turn right, step 1, turn left, step 1. Then use them in the right order.',
+    map: grid(['.......', '..B.B..', '.B.B.B.', '>####.B']),
+    target: 16,
+    solution:
+      'up = ->\n  turn left\n  step 1\n  turn right\n  step 1\ndown = ->\n  turn right\n  step 1\n  turn left\n  step 1\nup()\nup()\ndown()\nup()\ndown()\ndown()',
+    mustUse: USES_TRICK,
+  },
+  {
+    id: '5-5',
+    world: 5,
+    title: 'Trick in a Trick',
+    intro:
+      'A trick can use another trick! Teach **stairs** that does `hop()` three times, then climb two big staircases.',
+    hint: '`stairs = ->` with `3.times ->` and `hop()` pushed in. Then `stairs()`, `step 2`, `stairs()`.',
+    map: grid([
+      '........B',
+      '.......B.',
+      '......B..',
+      '...B.B...',
+      '..B......',
+      '.B.......',
+      '>........',
+    ]),
+    target: 11,
+    solution:
+      'hop = ->\n  turn left\n  step 1\n  turn right\n  step 1\nstairs = ->\n  3.times ->\n    hop()\nstairs()\nstep 2\nstairs()',
+    starter: 'hop = ->\n  turn left\n  step 1\n  turn right\n  step 1\n',
+    mustUse: {
+      pattern: '^\\s*stairs\\s*\\(',
+      message: 'Teach a trick called stairs and use it: “stairs()”.',
+    },
+  },
+
+  // ── World 6: Number Boxes (variables) ──
+  {
+    id: '6-1',
+    world: 6,
+    title: 'Number Box',
+    intro:
+      'Put the number **3** in a box called **x** with `x = 3`. Then `step x` walks 3 squares!',
+    hint: '`x = 3`, then `3.times ->` with `step x` and `turn left` pushed in.',
+    map: grid(['......', '.B..B.', '......', '......', '.>..B.', '......']),
+    target: 4,
+    solution: 'x = 3\n3.times ->\n  step x\n  turn left',
+    mustUse: USES_VARIABLE,
+  },
+  {
+    id: '6-2',
+    world: 6,
+    title: 'Growing Spiral',
+    intro:
+      'Each side is **one longer** than the last. Change the box with `x = x + 1` every time round the loop.',
+    hint: '`x = 1`, then `4.times ->` with `step x`, `turn left`, `x = x + 1`.',
+    map: grid(['......', '.B..B.', '......', '...>B.', '......', '.B....']),
+    target: 5,
+    solution: 'x = 1\n4.times ->\n  step x\n  turn left\n  x = x + 1',
+    mustUse: USES_VARIABLE,
+  },
+  {
+    id: '6-3',
+    world: 6,
+    title: 'Growing Stairs',
+    intro: 'The stairs get **bigger** each time: 1, then 2, then 3.',
+    hint: 'One stair: `step x`, `turn left`, `step x`, `turn right`, then `x = x + 1`. Start with `x = 1`.',
+    map: grid([
+      '......B',
+      '.......',
+      '.......',
+      '...B..B',
+      '.......',
+      '.B.B...',
+      '>B.....',
+    ]),
+    target: 7,
+    solution:
+      'x = 1\n3.times ->\n  step x\n  turn left\n  step x\n  turn right\n  x = x + 1',
+    mustUse: USES_VARIABLE,
+  },
+  {
+    id: '6-4',
+    world: 6,
+    title: 'Shrinking Spiral',
+    intro: 'Now the sides get **shorter**: 6, 5, 4, 3, 2, 1. Use `x = x - 1`.',
+    hint: 'Start with `x = 6`. In a `6.times` loop: `step x`, `turn right`, `x = x - 1`.',
+    map: grid([
+      '>.....B',
+      '.......',
+      '..B.B..',
+      '....B..',
+      '.......',
+      '..B...B',
+    ]),
+    target: 5,
+    solution: 'x = 6\n6.times ->\n  step x\n  turn right\n  x = x - 1',
+    mustUse: USES_VARIABLE,
+  },
+  {
+    id: '6-5',
+    world: 6,
+    title: 'Giant Spiral',
+    intro:
+      'The biggest spiral yet — 8 sides, each one longer than the last. Can you do it in 5 lines?',
+    hint: 'Just like Growing Spiral, but 8 times and turning **right**.',
+    map: grid([
+      'B.......',
+      '........',
+      '..B....B',
+      '........',
+      '....>B..',
+      '........',
+      '..B..B..',
+      '........',
+      'B......B',
+    ]),
+    target: 5,
+    solution: 'x = 1\n8.times ->\n  step x\n  turn right\n  x = x + 1',
+    mustUse: USES_VARIABLE,
+  },
+
+  // ── World 7: Until ──
+  {
+    id: '7-1',
+    world: 7,
+    title: 'Walk to the Rock',
+    intro:
+      'Let the monkey walk **until** there’s a rock in front of him. No counting needed!',
+    hint: '`until blocked ->` with `step` pushed in under it.',
+    map: grid([
+      '.........',
+      '.........',
+      '>..B..B.#',
+      '.........',
+      '.........',
+    ]),
+    target: 2,
+    solution: 'until blocked ->\n  step',
+    mustUse: USES_UNTIL,
+  },
+  {
+    id: '7-2',
+    world: 7,
+    title: 'Round the Garden',
+    intro:
+      'The edge of the garden counts as **blocked** too. Walk all the way round!',
+    hint: '`4.times ->` with `until blocked ->` (and `step` under it), then `turn left`.',
+    map: grid(['B..B...B', '........', '........', '........', '>......B']),
+    target: 4,
+    solution: '4.times ->\n  until blocked ->\n    step\n  turn left',
+    mustUse: USES_UNTIL,
+  },
+  {
+    id: '7-3',
+    world: 7,
+    title: 'Rock Spiral',
+    intro:
+      'Follow the path round and round to the middle. Every side is a different length — **until** doesn’t care!',
+    hint: 'Walk until blocked, then turn right. Do that 9 times.',
+    map: grid([
+      '>.......B',
+      '########.',
+      'B.....B#.',
+      '.#####.#.',
+      '.#B.B#.#.',
+      '.#.###.#.',
+      '.#B...B#.',
+      '.#######.',
+      'B.......B',
+    ]),
+    target: 4,
+    solution: '9.times ->\n  until blocked ->\n    step\n  turn right',
+    mustUse: USES_UNTIL,
+  },
+  {
+    id: '7-4',
+    world: 7,
+    title: 'Rocky Steps',
+    intro:
+      'Walk along each step until you reach a rock, then go down to the next step.',
+    hint: '4 times: walk until blocked, `turn right`, `step`, `turn left`.',
+    map: grid([
+      '>..B#.....',
+      '...B.B#...',
+      '.....BB#..',
+      '......B.B#',
+      '........B.',
+    ]),
+    target: 6,
+    solution:
+      '4.times ->\n  until blocked ->\n    step\n  turn right\n  step\n  turn left',
+    mustUse: USES_UNTIL,
+  },
+  {
+    id: '7-5',
+    world: 7,
+    title: 'Snake Garden',
+    intro:
+      'Snake up the garden, row by row. The rows are all different lengths — rocks mark where each one ends.',
+    hint: 'Go right until blocked, up 1, left until blocked, up 1 — and repeat 3 times. Watch which way to turn!',
+    map: grid([
+      'B.......',
+      'B...B...',
+      '#B..B#..',
+      '#B....B#',
+      '..B...B#',
+      '.#B.B...',
+      '>...B...',
+    ]),
+    target: 11,
+    solution:
+      '3.times ->\n  until blocked ->\n    step\n  turn left\n  step\n  turn left\n  until blocked ->\n    step\n  turn right\n  step\n  turn right',
+    mustUse: USES_UNTIL,
+  },
+
+  // ── World 8: If / Else ──
+  {
+    id: '8-1',
+    world: 8,
+    title: 'Safe Steps',
+    intro:
+      'Only step **if not blocked**. Then even a big loop is safe — the monkey won’t walk into the rock!',
+    hint: '`10.times ->`, then `if not blocked ->` pushed in, and `step` pushed in again.',
+    map: grid(['.........', '>..B..B#.', '.........']),
+    target: 3,
+    solution: '10.times ->\n  if not blocked ->\n    step',
+    mustUse: USES_IF,
+  },
+  {
+    id: '8-2',
+    world: 8,
+    title: 'Look and Turn',
+    intro:
+      'Every time round: **if** there’s a rock in front, turn left. Then step.',
+    hint: '`8.times ->` with `if blocked ->` (and `turn left` under it), then `step` — lined up with the if.',
+    map: grid(['....B.', '......', '......', '......', '>...B#']),
+    target: 4,
+    solution: '8.times ->\n  if blocked ->\n    turn left\n  step',
+    mustUse: USES_IF,
+  },
+  {
+    id: '8-3',
+    world: 8,
+    title: 'Wall or Walk?',
+    intro:
+      'If blocked, turn right — **else** step. Use a big loop: the monkey never bumps, so extra goes are fine!',
+    hint: '`40.times ->`, `if blocked ->` with `turn right`, then `else ->` with `step`.',
+    map: grid([
+      '>.....B',
+      '######.',
+      'B...B#.',
+      '.###.#.',
+      '.#B.B#.',
+      '.#####.',
+      'B.....B',
+    ]),
+    target: 5,
+    solution:
+      '40.times ->\n  if blocked ->\n    turn right\n  else ->\n    step',
+    mustUse: USES_ELSE,
+  },
+  {
+    id: '8-4',
+    world: 8,
+    title: 'Left or Right?',
+    intro:
+      'This path turns **both** ways! If blocked, try left. If that’s blocked too, turn around to face right.',
+    hint: 'Inside `if blocked ->`: `turn left`, then another `if blocked ->` with `turn right` twice. `else ->` step.',
+    map: grid([
+      '######BB',
+      '######.#',
+      '######.#',
+      '###B..B#',
+      '###.####',
+      '>..B####',
+    ]),
+    target: 8,
+    solution:
+      '20.times ->\n  if blocked ->\n    turn left\n    if blocked ->\n      turn right\n      turn right\n  else ->\n    step',
+    mustUse: USES_ELSE,
+  },
+  {
+    id: '8-5',
+    world: 8,
+    title: 'Code Champion',
+    intro:
+      'Teach the monkey a **smart walk** trick that decides which way to go, then use it in a loop to get through the big maze.',
+    hint: 'Put your Left-or-Right code inside `walk = ->`, then `30.times ->` with `walk()`.',
+    map: grid([
+      'BBB######',
+      '##B....B#',
+      '#######.#',
+      '#######.#',
+      '####B..B#',
+      '####.####',
+      '>...B####',
+    ]),
+    target: 10,
+    solution:
+      'walk = ->\n  if blocked ->\n    turn left\n    if blocked ->\n      turn right\n      turn right\n  else ->\n    step\n30.times ->\n  walk()',
+    mustUse: USES_TRICK,
   },
 ];

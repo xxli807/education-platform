@@ -25,13 +25,16 @@ import {
 } from '../data/codeMonkeyLevels';
 import {
   caretLine,
+  codeWithoutComments,
   compile,
   countCodeLines,
+  definedTricks,
   deleteLine,
   indentLine,
   insertCommand,
+  insertElse,
   posKey,
-  setLineNumber,
+  setNumberNear,
   simulate,
   starsFor,
   type Edit,
@@ -117,6 +120,18 @@ function Stars({ n, size = '1rem' }: { n: number; size?: string }) {
 
 // ─── Level select ────────────────────────────────────────────────────────────
 
+const continueSx = {
+  py: 1.5,
+  borderRadius: '16px',
+  textTransform: 'none',
+  fontWeight: 900,
+  fontSize: '1.15rem',
+  color: palette.white,
+  bgcolor: palette.green575,
+  border: `2px solid ${palette.green350}`,
+  '&:hover': { bgcolor: palette.green625 },
+};
+
 function LevelSelect({
   progress,
   onOpen,
@@ -124,8 +139,25 @@ function LevelSelect({
   progress: Progress;
   onOpen: (index: number) => void;
 }) {
+  // The first unlocked level without stars — where Lucas carries on.
+  const nextUp = LEVELS.findIndex(
+    (l, i) => isUnlocked(progress, i) && !progress[l.id]?.stars
+  );
   return (
     <Box>
+      {nextUp >= 0 && (
+        <Button
+          onClick={() => onOpen(nextUp)}
+          fullWidth
+          sx={{
+            ...continueSx,
+            mb: 2,
+          }}
+        >
+          ▶ {nextUp === 0 ? 'Start' : 'Continue'}: {LEVELS[nextUp].id} ·{' '}
+          {LEVELS[nextUp].title}
+        </Button>
+      )}
       <Box
         sx={{
           mb: 3,
@@ -521,7 +553,40 @@ const COMMAND_BUTTONS: Record<
     color: palette.blue425,
   },
   times: { label: '🔁 times', code: '3.times ->', color: palette.purple350 },
+  trick: {
+    label: '🧩 new trick',
+    code: 'trick = ->',
+    color: palette.magenta475,
+  },
+  setVar: { label: '📦 x = 1', code: 'x = 1', color: palette.teal600 },
+  stepVar: { label: '👣 step x', code: 'step x', color: palette.teal600 },
+  addVar: { label: '➕ x = x + 1', code: 'x = x + 1', color: palette.teal600 },
+  until: {
+    label: '🔄 until blocked',
+    code: 'until blocked ->',
+    color: palette.orange700,
+  },
+  ifBlocked: {
+    label: '🤔 if blocked',
+    code: 'if blocked ->',
+    color: palette.gold650,
+  },
+  ifNotBlocked: {
+    label: '🤔 if not blocked',
+    code: 'if not blocked ->',
+    color: palette.gold650,
+  },
+  else: { label: '↪ else', code: 'else ->', color: palette.gold650 },
 };
+
+/** A trick name not used yet: trick, then trick2, trick3… */
+function freshTrickName(code: string) {
+  const used = new Set(definedTricks(code));
+  for (let i = 1; ; i++) {
+    const name = i === 1 ? 'trick' : `trick${i}`;
+    if (!used.has(name)) return name;
+  }
+}
 
 const chipSx = (color: string) => ({
   minWidth: 0,
@@ -543,12 +608,81 @@ const chipSx = (color: string) => ({
   },
 });
 
+// ─── Lesson box ──────────────────────────────────────────────────────────────
+
+/** The world's new idea with an example, open on the world's first level. */
+function LessonBox({
+  lesson,
+  title,
+  startOpen,
+}: {
+  lesson: { text: string; code: string };
+  title: string;
+  startOpen: boolean;
+}) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <Box
+      sx={{
+        mb: 2,
+        borderRadius: '16px',
+        bgcolor: withAlpha(palette.amber450, 0.08),
+        border: `2px solid ${withAlpha(palette.amber450, 0.45)}`,
+        color: C.text,
+        overflow: 'hidden',
+      }}
+    >
+      <Button
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        fullWidth
+        sx={{
+          justifyContent: 'space-between',
+          px: 2,
+          py: 1.25,
+          color: C.heading,
+          fontWeight: 900,
+          fontSize: '1.05rem',
+          textTransform: 'none',
+        }}
+      >
+        <span>🆕 {title}</span>
+        <span>{open ? '▲ hide' : '▼ show'}</span>
+      </Button>
+      {open && (
+        <Box sx={{ px: 2, pb: 2 }}>
+          <Typography sx={{ mb: 1.25, fontSize: '1.02rem' }}>
+            {rich(lesson.text)}
+          </Typography>
+          <Box
+            component="pre"
+            sx={{
+              m: 0,
+              p: 1.5,
+              borderRadius: '12px',
+              bgcolor: C.codeBg,
+              color: C.codeText,
+              fontFamily: CODE_FONT,
+              fontSize: '1rem',
+              lineHeight: LINE_HEIGHT,
+              overflowX: 'auto',
+            }}
+          >
+            {lesson.code}
+          </Box>
+        </Box>
+      )}
+    </Box>
+  );
+}
+
 // ─── Level screen ────────────────────────────────────────────────────────────
 
 type Outcome =
   | { kind: 'win'; stars: 1 | 2 | 3; lines: number }
   | { kind: 'bump'; what: 'rock' | 'edge'; line: number }
   | { kind: 'hungry'; left: number }
+  | { kind: 'needs'; message: string }
   | { kind: 'error'; line: number; message: string };
 
 function LevelScreen({
@@ -568,8 +702,11 @@ function LevelScreen({
 
   const [code, setCode] = useState(initialCode);
   // Start at the end of the last line of code, so the first tapped command
-  // follows on from it (inside the loop, for the loop levels' starters).
-  const startCaret = initialCode.trimEnd().length;
+  // follows on from it (inside the loop, for the loop levels' starters). A
+  // starter ending in a new line (after a trick) starts on that new line.
+  const startCaret = initialCode.endsWith('\n')
+    ? initialCode.length
+    : initialCode.trimEnd().length;
   const caretRef = useRef(startCaret);
   const [cursorLine, setCursorLine] = useState(() =>
     caretLine(initialCode, startCaret)
@@ -681,12 +818,19 @@ function LevelScreen({
       setOutcome({ kind: 'error', ...compiled.error });
       return;
     }
-    const sim = simulate(level.map, compiled.actions);
+    const sim = simulate(level.map, compiled.program);
     let result: Outcome;
-    if (sim.solved) {
+    const usesIdea =
+      !level.mustUse ||
+      new RegExp(level.mustUse.pattern, 'im').test(codeWithoutComments(code));
+    if (sim.solved && !usesIdea) {
+      result = { kind: 'needs', message: level.mustUse!.message };
+    } else if (sim.solved) {
       const lines = countCodeLines(code);
       const stars = starsFor(lines, level.target);
       result = { kind: 'win', stars, lines };
+    } else if (sim.error) {
+      result = { kind: 'error', ...sim.error };
     } else if (sim.bump) {
       result = { kind: 'bump', what: sim.bump.kind, line: sim.bump.line };
     } else {
@@ -699,10 +843,25 @@ function LevelScreen({
     setRunning(true);
   };
 
-  const cursorText = code.split('\n')[cursorLine - 1] ?? '';
-  const numberLine = /^\s*(step\b|\d*\s*\.\s*times)/i.test(cursorText);
+  // Whether the number buttons have a line to change (checked at the end of
+  // the cursor's line, so it updates as the cursor moves).
+  const cursorLineEnd = code.split('\n').slice(0, cursorLine).join('\n').length;
+  const numberLine = setNumberNear(code, cursorLineEnd, 1) !== null;
   const best = progress[level.id]?.stars ?? 0;
   const hasNext = index < LEVELS.length - 1;
+  const nextWorld =
+    hasNext && LEVELS[index + 1].world !== level.world
+      ? WORLDS.find(w => w.id === LEVELS[index + 1].world)
+      : undefined;
+  const firstOfWorld = LEVELS.findIndex(l => l.world === level.world) === index;
+  const tricks = world.commands.includes('trick') ? definedTricks(code) : [];
+
+  const tapCommand = (c: Command) => {
+    if (c === 'else') return applyEdit(insertElse(code, caretRef.current));
+    const text =
+      c === 'trick' ? `${freshTrickName(code)} = ->` : COMMAND_BUTTONS[c].code;
+    applyEdit(insertCommand(code, caretRef.current, text));
+  };
 
   const outcomeView = outcome && (
     <Box
@@ -730,6 +889,12 @@ function LevelScreen({
               ? `Perfect — just ${outcome.lines} line${outcome.lines === 1 ? '' : 's'} of code!`
               : `You used ${outcome.lines} lines. Can you do it in ${level.target} for ⭐⭐⭐?`}
           </Typography>
+          {nextWorld && (
+            <Typography sx={{ mt: 1, fontWeight: 800 }}>
+              🏅 World {level.world} complete! Next up: {nextWorld.emoji} World{' '}
+              {nextWorld.id} — {nextWorld.title}
+            </Typography>
+          )}
           {hasNext && (
             <Button
               onClick={onNext}
@@ -741,7 +906,7 @@ function LevelScreen({
                 px: 3,
               }}
             >
-              Next level ▶
+              {nextWorld ? `Start World ${nextWorld.id} ▶` : 'Next level ▶'}
             </Button>
           )}
           {!hasNext && (
@@ -756,6 +921,10 @@ function LevelScreen({
             ? `💥 Bonk! The monkey walked into a rock on line ${outcome.line}.`
             : `🌊 Whoa! The monkey nearly fell in the water on line ${outcome.line}.`}{' '}
           Fix your code and try again!
+        </Typography>
+      ) : outcome.kind === 'needs' ? (
+        <Typography sx={{ fontWeight: 800, fontSize: '1.1rem' }}>
+          🍌 You got the bananas — nice! {outcome.message}
         </Typography>
       ) : outcome.kind === 'hungry' ? (
         <Typography sx={{ fontWeight: 800, fontSize: '1.1rem' }}>
@@ -832,6 +1001,14 @@ function LevelScreen({
         </Typography>
       </Box>
 
+      {world.lesson && (
+        <LessonBox
+          lesson={world.lesson}
+          title={`New idea: ${world.title} ${world.emoji}`}
+          startOpen={firstOfWorld && !best}
+        />
+      )}
+
       <Box
         sx={{
           display: 'grid',
@@ -866,18 +1043,23 @@ function LevelScreen({
               <Button
                 key={c}
                 disabled={running}
-                onClick={() =>
-                  applyEdit(
-                    insertCommand(
-                      code,
-                      caretRef.current,
-                      COMMAND_BUTTONS[c].code
-                    )
-                  )
-                }
+                onClick={() => tapCommand(c)}
                 sx={chipSx(COMMAND_BUTTONS[c].color)}
               >
                 {COMMAND_BUTTONS[c].label}
+              </Button>
+            ))}
+            {tricks.map(t => (
+              <Button
+                key={`call-${t}`}
+                disabled={running}
+                aria-label={`Use the ${t} trick`}
+                onClick={() =>
+                  applyEdit(insertCommand(code, caretRef.current, `${t}()`))
+                }
+                sx={chipSx(palette.magenta650)}
+              >
+                📣 {t}()
               </Button>
             ))}
           </Box>
@@ -894,13 +1076,24 @@ function LevelScreen({
             <Typography sx={{ color: C.muted, fontSize: '0.85rem', mr: 0.5 }}>
               Number:
             </Typography>
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (
+            {[
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              ...(world.tens ? [10, 20, 30, 40] : []),
+            ].map(n => (
               <Button
                 key={n}
                 disabled={running || !numberLine}
                 aria-label={`Set number to ${n}`}
                 onClick={() =>
-                  applyEdit(setLineNumber(code, caretRef.current, n))
+                  applyEdit(setNumberNear(code, caretRef.current, n))
                 }
                 sx={{ ...chipSx(palette.amber950), minHeight: 40, px: 1.2 }}
               >
