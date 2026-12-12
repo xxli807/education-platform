@@ -45,6 +45,7 @@ const MathsOlympiadSection = lazy(
   () => import('./components/MathsOlympiadSection')
 );
 const TestsSection = lazy(() => import('./components/TestsSection'));
+const PrintablesSection = lazy(() => import('./components/PrintablesSection'));
 const OCOfficialPage = lazy(() => import('./components/OCOfficialPage'));
 const OCPastPage = lazy(() => import('./components/OCPastPage'));
 const OCExtraPage = lazy(() => import('./components/OCExtraPage'));
@@ -131,6 +132,13 @@ const testsRoute = createRoute({
   component: TestsSection,
 });
 
+const printablesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/printables',
+  beforeLoad: authGuard,
+  component: PrintablesSection,
+});
+
 const ocRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/oc',
@@ -171,6 +179,7 @@ const routeTree = rootRoute.addChildren([
   playRoute,
   olympiadRoute,
   testsRoute,
+  printablesRoute,
   ocRoute,
   ocPastRoute,
   ocExtraRoute,

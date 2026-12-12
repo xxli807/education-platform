@@ -27,6 +27,7 @@ import {
   Logout as LogoutIcon,
   Refresh as RefreshIcon,
   Code as CodeIcon,
+  Print as PrintIcon,
 } from '@mui/icons-material';
 import { useCurrentUser, useLogoutMutation } from '../hooks/useAuth';
 import { db } from '../db/database';
@@ -1024,6 +1025,58 @@ function Dashboard() {
                 sx={{ color: palette.blue225, fontStyle: 'italic' }}
               >
                 Tap to start a test ✏️
+              </Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        {/* Printable Tests Card */}
+        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+          <Card
+            sx={{
+              ...cardStyle,
+              background: `linear-gradient(135deg, ${palette.navy575} 0%, ${palette.brown400} 45%, ${palette.orange950} 100%)`,
+              border: `3px solid ${palette.orange275}`,
+              '&:hover': {
+                ...cardStyle['&:hover'],
+                borderColor: palette.orange150,
+                boxShadow: `0 12px 36px ${withAlpha(palette.orange275, 0.3)}`,
+              },
+            }}
+            onClick={() => navigate({ to: '/printables' })}
+          >
+            <CardContent
+              sx={{
+                textAlign: 'center',
+                p: 3,
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+              }}
+            >
+              <PrintIcon sx={{ fontSize: 56, color: palette.orange150, mb: 1 }} />
+              <Typography
+                variant="h5"
+                sx={{
+                  color: palette.blue100,
+                  fontWeight: 'bold',
+                  mb: 1,
+                  letterSpacing: '1px',
+                }}
+              >
+                Printable Tests 🖨️
+              </Typography>
+              <Typography
+                sx={{ color: palette.orange150, mb: 2, fontSize: '0.95rem' }}
+              >
+                Year 3 Maths &amp; English papers to print on A4
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{ color: palette.orange150, fontStyle: 'italic' }}
+              >
+                10 + 10 papers · 45 min each ✏️
               </Typography>
             </CardContent>
           </Card>
