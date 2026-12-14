@@ -9,8 +9,8 @@ export interface PrintableSection {
   blurb: string;
   accent: string;
   bg: string;
-  /** Button label + PDF path (relative to the site base). */
-  items: { label: string; file: string }[];
+  /** Button label, optional small second line, PDF path (relative to the site base). */
+  items: { label: string; note?: string; file: string }[];
 }
 
 export interface PrintableCollection {
@@ -26,7 +26,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 export const year3Printables: PrintableCollection = {
   title: '🖨️ Printable Tests',
   intro:
-    'Year 3 practice papers to print on A4. Each paper takes about 45 minutes, and the answers are on the last page. Tap a paper to open it, then use Share → Print (iPad) or the print button (computer).',
+    'Year 3 practice papers to print on A4, in the style of NAPLAN. Maths and English papers take about 45 minutes, with the answers on the last page. Writing prompts take 40 minutes and end with a checklist for marking. Tap a paper to open it, then use Share → Print (iPad) or the print button (computer).',
   pageBg: `linear-gradient(160deg, ${palette.navy950} 0%, ${palette.brown650} 60%, ${palette.navy650} 100%)`,
   muted: palette.orange150,
   sections: [
@@ -34,10 +34,10 @@ export const year3Printables: PrintableCollection = {
       key: 'maths',
       title: 'Year 3 Maths',
       emoji: '🔢',
-      blurb: 'Part A NAPLAN-style · Part B Olympiad challenge',
+      blurb: 'Part A NAPLAN-style · Part B Olympiad challenge · Papers 11–20 start with a plus & minus warm-up',
       accent: palette.orange200,
       bg: palette.orange950,
-      items: range(10).map(n => ({
+      items: range(20).map(n => ({
         label: `Paper ${n}`,
         file: `printables/year3-maths-paper${n}.pdf`,
       })),
@@ -49,9 +49,22 @@ export const year3Printables: PrintableCollection = {
       blurb: 'Reading · Spelling · Grammar · Challenge',
       accent: palette.amber275,
       bg: palette.brown400,
-      items: range(10).map(n => ({
+      items: range(20).map(n => ({
         label: `Paper ${n}`,
         file: `printables/year3-english-paper${n}.pdf`,
+      })),
+    },
+    {
+      key: 'writing',
+      title: 'Year 3 Writing',
+      emoji: '✍️',
+      blurb: '40 min · NAPLAN-style story and persuasive prompts, with a planning page and a parent checklist',
+      accent: palette.pink325,
+      bg: palette.red750,
+      items: range(10).map(n => ({
+        label: `Prompt ${n}`,
+        note: n % 2 ? 'Story' : 'Persuasive',
+        file: `printables/year3-writing-prompt${n}.pdf`,
       })),
     },
   ],

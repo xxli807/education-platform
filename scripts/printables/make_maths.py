@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Year 3 Maths practice papers 1-10 (NAPLAN-style + Olympiad challenge).
+"""Year 3 Maths practice papers 1-20 (NAPLAN-style + Olympiad challenge).
 
 Usage: python3 make_maths.py OUT_DIR
-Writes OUT_DIR/year3-maths-paperN.html for N = 1..10. Every answer in the key is
+Writes OUT_DIR/year3-maths-paperN.html for N = 1..20. Papers 11-20 add a
+5-minute Plus & Minus warm-up (column adding/subtracting with regrouping). Every answer in the key is
 computed here, not typed by hand, so the key always matches the questions.
 Render to PDF with topdf.mjs.
 """
@@ -179,6 +180,12 @@ def square_grid_svg(n):
     return "".join(s)
 
 
+def strip_svg(n):
+    c = 40
+    return (f'<svg width="{n * c + 8}" height="{c + 8}" viewBox="0 0 {n * c + 8} {c + 8}">'
+            + "".join(f'<rect x="{4 + k * c}" y="4" width="{c}" height="{c}" fill="#fff" stroke="#111" stroke-width="2"/>' for k in range(n)) + "</svg>")
+
+
 def magic_html(grid):
     cells = "".join(
         f'<td style="width:12mm;height:12mm;border:1.6px solid #111;text-align:center;font-size:15pt;font-weight:700">{"" if v is None else ("?" if v == "?" else v)}</td>'
@@ -188,19 +195,30 @@ def magic_html(grid):
 
 
 # ---------- question banks (one entry per paper, index 0 = paper 1) ----------
-NUMBER_LINES = [(200, 10, 3), (0, 5, 7), (100, 10, 6), (500, 10, 8), (0, 100, 4), (60, 2, 3), (300, 10, 9), (0, 50, 6), (1000, 100, 2), (40, 4, 7)]
-FRACTIONS = [(4, 2, 6, True), (3, 1, 2, False), (4, 2, 5, False), (5, 2, 3, False), (2, 2, 1, False), (3, 2, 5, False), (4, 2, 3, False), (5, 1, 2, False), (4, 2, 4, True), (3, 2, 1, False)]
-CLOCKS = [(4, 15), (7, 30), (2, 45), (9, 15), (11, 0), (5, 20), (10, 45), (3, 30), (8, 10), (6, 40)]
+NUMBER_LINES = [(200, 10, 3), (0, 5, 7), (100, 10, 6), (500, 10, 8), (0, 100, 4), (60, 2, 3), (300, 10, 9), (0, 50, 6), (1000, 100, 2), (40, 4, 7),
+                (250, 5, 7), (0, 25, 6), (400, 20, 3), (1200, 10, 4), (90, 3, 8), (0, 1000, 7), (700, 50, 9), (36, 2, 6), (150, 10, 2), (0, 200, 8)]
+FRACTIONS = [(4, 2, 6, True), (3, 1, 2, False), (4, 2, 5, False), (5, 2, 3, False), (2, 2, 1, False), (3, 2, 5, False), (4, 2, 3, False), (5, 1, 2, False), (4, 2, 4, True), (3, 2, 1, False),
+             (4, 3, 3, True), (5, 2, 7, False), (3, 3, 4, False), (6, 2, 4, True), (3, 2, 4, True), (5, 1, 3, False), (4, 3, 9, True), (5, 2, 4, True), (4, 4, 4, True), (2, 4, 3, False)]
+CLOCKS = [(4, 15), (7, 30), (2, 45), (9, 15), (11, 0), (5, 20), (10, 45), (3, 30), (8, 10), (6, 40),
+          (1, 25), (12, 35), (4, 50), (7, 5), (9, 40), (2, 10), (11, 55), (6, 25), (3, 45), (8, 35)]
 # (start h, start m, minutes) -> finish ; or (h1, m1, h2, m2) -> how long
 ELAPSED = [("add", 14, 30, 105), ("between", 15, 15, 16, 50), ("add", 11, 30, 80), ("between", 8, 45, 9, 20), ("add", 14, 50, 25),
-           ("between", 10, 15, 12, 0), ("add", 18, 35, 50), ("between", 13, 25, 14, 40), ("add", 7, 55, 75), ("between", 16, 40, 18, 10)]
+           ("between", 10, 15, 12, 0), ("add", 18, 35, 50), ("between", 13, 25, 14, 40), ("add", 7, 55, 75), ("between", 16, 40, 18, 10),
+           ("add", 9, 40, 95), ("between", 13, 50, 15, 25), ("add", 15, 45, 70), ("between", 10, 35, 11, 20), ("add", 11, 20, 125),
+           ("between", 8, 50, 10, 5), ("add", 16, 55, 45), ("between", 12, 40, 14, 25), ("add", 7, 35, 110), ("between", 17, 25, 19, 0)]
 PATTERNS = [([4, 9, 14, 19], lambda s: s[-1] + 5), ([60, 54, 48, 42], lambda s: s[-1] - 6), ([2, 4, 8, 16], lambda s: s[-1] * 2),
             ([125, 150, 175, 200], lambda s: s[-1] + 25), ([99, 90, 81, 72], lambda s: s[-1] - 9), ([1, 3, 6, 10], lambda s: s[-1] + len(s) + 1),
             ([7, 14, 21, 28], lambda s: s[-1] + 7), ([1, 2, 4, 7, 11], lambda s: s[-1] + len(s)), ([36, 32, 28, 24], lambda s: s[-1] - 4),
-            ([1, 4, 9, 16], lambda s: (len(s) + 1) ** 2)]
+            ([1, 4, 9, 16], lambda s: (len(s) + 1) ** 2),
+            ([6, 12, 18, 24], lambda s: s[-1] + 6), ([500, 450, 400, 350], lambda s: s[-1] - 50), ([3, 6, 12, 24], lambda s: s[-1] * 2),
+            ([1, 1, 2, 3, 5, 8], lambda s: s[-1] + s[-2]), ([81, 72, 63, 54], lambda s: s[-1] - 9), ([2, 3, 5, 8, 12], lambda s: s[-1] + len(s)),
+            ([1000, 900, 800, 700], lambda s: s[-1] - 100), ([64, 32, 16, 8], lambda s: s[-1] // 2), ([11, 22, 33, 44], lambda s: s[-1] + 11),
+            ([200, 175, 150, 125], lambda s: s[-1] - 25)]
 PATTERN_RULES = ["add 5 each time", "subtract 6 each time", "double each time", "add 25 each time", "subtract 9 each time",
                  "add 2, then 3, then 4, then 5 …", "add 7 each time (7 times table)", "add 1, 2, 3, 4, then 5, 6 …",
-                 "subtract 4 each time", "square numbers: 1×1, 2×2, 3×3 …"]
+                 "subtract 4 each time", "square numbers: 1×1, 2×2, 3×3 …",
+                 "add 6 each time (6 times table)", "subtract 50 each time", "double each time", "add the two numbers before: 5 + 8 = 13, 8 + 13 = 21",
+                 "subtract 9 each time", "add 1, 2, 3, 4, then 5, 6 …", "subtract 100 each time", "halve each time", "add 11 each time", "subtract 25 each time"]
 GRAPHS = [("Favourite fruit", ["Apple", "Banana", "Grapes", "Orange"], "Number of children", [8, 5, 6, 3]),
           ("Pets at home", ["Dog", "Cat", "Fish", "Bird"], "Number of children", [14, 10, 6, 4]),
           ("Favourite sport", ["Soccer", "Swim", "Tennis", "Cricket"], "Number of children", [7, 9, 4, 6]),
@@ -210,12 +228,27 @@ GRAPHS = [("Favourite fruit", ["Apple", "Banana", "Grapes", "Orange"], "Number o
           ("Favourite colour", ["Red", "Blue", "Green", "Yellow"], "Number of children", [5, 9, 7, 3]),
           ("Books read", ["Mon", "Tue", "Wed", "Thu", "Fri"], "Number of books", [6, 12, 8, 14, 4]),
           ("Favourite season", ["Summer", "Autumn", "Winter", "Spring"], "Number of children", [9, 4, 3, 7]),
-          ("Fruit sold", ["Apples", "Pears", "Plums", "Kiwi"], "Number of boxes", [18, 8, 12, 10])]
+          ("Fruit sold", ["Apples", "Pears", "Plums", "Kiwi"], "Number of boxes", [18, 8, 12, 10]),
+          ("Favourite pizza", ["Cheese", "Ham", "Veggie", "Supreme"], "Number of children", [12, 8, 4, 10]),
+          ("Rainy days", ["Jan", "Feb", "Mar", "Apr", "May"], "Number of days", [6, 9, 4, 8, 3]),
+          ("Cars that drove past", ["Red", "White", "Black", "Blue"], "Number of cars", [14, 18, 10, 6]),
+          ("Favourite instrument", ["Drums", "Guitar", "Piano", "Violin"], "Number of children", [9, 7, 5, 2]),
+          ("Birds in the garden", ["Magpie", "Galah", "Lorikeet", "Crow"], "Number of birds", [8, 4, 10, 6]),
+          ("Library books borrowed", ["Mon", "Tue", "Wed", "Thu", "Fri"], "Number of books", [12, 6, 16, 10, 8]),
+          ("Favourite drink", ["Water", "Milk", "Juice", "Smoothie"], "Number of children", [6, 3, 8, 5]),
+          ("Goals scored", ["Lions", "Tigers", "Eagles", "Sharks"], "Number of goals", [7, 2, 5, 9]),
+          ("Minutes spent reading", ["Mon", "Tue", "Wed", "Thu"], "Number of minutes", [20, 10, 16, 14]),
+          ("Pets in Class 3B", ["Dog", "Cat", "Fish", "Rabbit"], "Number of children", [4, 7, 3, 6])]
 CHANCE = [("7 red marbles and 1 blue marble", "red", "likely"), ("1 red marble and 9 blue marbles", "red", "unlikely"),
           ("6 yellow marbles", "yellow", "certain"), ("5 green marbles and 4 blue marbles", "purple", "impossible"),
           ("2 red marbles and 8 white marbles", "red", "unlikely"), ("9 blue marbles and 1 green marble", "blue", "likely"),
           ("4 red marbles and 4 blue marbles", "red", "an even chance"), ("10 white marbles", "white", "certain"),
-          ("3 red marbles and 3 yellow marbles", "green", "impossible"), ("8 orange marbles and 2 pink marbles", "pink", "unlikely")]
+          ("3 red marbles and 3 yellow marbles", "green", "impossible"), ("8 orange marbles and 2 pink marbles", "pink", "unlikely"),
+          ("5 blue marbles and 5 red marbles", "blue", "an even chance"), ("8 green marbles", "green", "certain"),
+          ("1 white marble and 7 black marbles", "white", "unlikely"), ("9 red marbles and 2 blue marbles", "red", "likely"),
+          ("6 pink marbles and 4 purple marbles", "yellow", "impossible"), ("3 blue marbles and 12 yellow marbles", "yellow", "likely"),
+          ("2 green marbles and 2 orange marbles", "orange", "an even chance"), ("1 gold marble and 15 silver marbles", "gold", "unlikely"),
+          ("7 white marbles", "black", "impossible"), ("12 red marbles", "red", "certain")]
 
 
 def build(n):
@@ -228,7 +261,12 @@ def build(n):
         A.append((html, ans, note))
 
     # 1 place value
-    if n <= 5:
+    if n >= 11:  # renaming: more than 9 tens
+        h, t, o = rng.randint(2, 8), rng.randint(11, 19), rng.randint(1, 9)
+        val = 100 * h + 10 * t + o
+        words = f"{h} hundreds, {t} tens and {o} ones"
+        opts = {str(val), f"{h}{t}{o}", f"{h}{t % 10}{o}", str(val + 100)}
+    elif n <= 5:
         h, t, o = rng.randint(2, 9), rng.choice([0, rng.randint(1, 9)]), rng.randint(1, 9)
         val = 100 * h + 10 * t + o
         words = f"{h} hundreds, {t} {'ten' if t == 1 else 'tens'} and {o} {'one' if o == 1 else 'ones'}"
@@ -240,9 +278,9 @@ def build(n):
         val = 1000 * th + 100 * h + 10 * t + o
         words = f"{th} {'thousand' if th == 1 else 'thousands'}, {h} {'hundred' if h == 1 else 'hundreds'}, {t} {'ten' if t == 1 else 'tens'} and {o} {'one' if o == 1 else 'ones'}"
         opts = {str(val), f"{th}{h}{o}{t}", f"{th}{t}{h}{o}", f"{th}0{h}{t}{o}"}
-    opts = sorted(opts - {str(val)}, key=lambda s: rng.random())[:3] + [str(val)]
+    opts = sorted(sorted(opts - {str(val)}), key=lambda s: rng.random())[:3] + [str(val)]
     rng.shuffle(opts)
-    add(f"What number is <b>{words}</b>?" + mc(opts), str(val))
+    add(f"What number is <b>{words}</b>?" + mc(opts), str(val), f"{t} tens = {t * 10}, so {h * 100} + {t * 10} + {o}" if n >= 11 else "")
 
     # 2 largest / smallest
     digs = rng.sample(range(1, 10), 3) + [0]
@@ -251,17 +289,52 @@ def build(n):
     ans = max(nums) if big else min(nums)
     add(f"Which number is the <b>{'largest' if big else 'smallest'}</b>?" + mc([str(x) for x in nums]), str(ans))
 
-    # 3 add, 4 subtract (with regrouping)
-    while True:
-        a, b = rng.randint(128, 486), rng.randint(37, 298)
-        if a % 10 + b % 10 >= 10:
-            break
-    add(f"{a} + {b} = {BOX}", str(a + b))
-    while True:
-        a, b = rng.randint(402, 905), rng.randint(118, 389)
-        if a % 10 < b % 10 and a - b > 50:
-            break
-    add(f"{a} &minus; {b} = {BOX}", str(a - b))
+    # 3 add, 4 subtract (with regrouping); papers 11+ use word problems, subtracting across a zero
+    if n >= 11:
+        j = i - 10
+        while True:
+            a, b = rng.randint(236, 587), rng.randint(148, 389)
+            if a % 10 + b % 10 >= 10 and a // 10 % 10 + b // 10 % 10 >= 9:
+                break
+        add_t = ["There were <b>{a}</b> people at the pool in the morning and <b>{b}</b> in the afternoon. How many people came altogether?",
+                 "A library has <b>{a}</b> picture books and <b>{b}</b> chapter books. How many books is that altogether?",
+                 "{N} scored <b>{a}</b> points in the first game and <b>{b}</b> points in the second game. What is {N}’s total?",
+                 "A farmer picked <b>{a}</b> apples on Monday and <b>{b}</b> apples on Tuesday. How many apples did the farmer pick?",
+                 "A train has <b>{a}</b> people in the front half and <b>{b}</b> people in the back half. How many people are on the train?",
+                 "{N} walked <b>{a}</b> metres to the shop and then <b>{b}</b> metres to the park. How far did {N} walk?",
+                 "On Saturday <b>{a}</b> people went to the show. On Sunday <b>{b}</b> people went. How many people went on both days?",
+                 "A school collected <b>{a}</b> cans in Term 1 and <b>{b}</b> cans in Term 2. How many cans did it collect?",
+                 "A shop sold <b>{a}</b> ice creams on Friday and <b>{b}</b> on Saturday. How many ice creams did it sell?",
+                 "{N} has <b>{a}</b> stickers and is given <b>{b}</b> more. How many stickers does {N} have now?"][j]
+        add(add_t.format(a=a, b=b, N=name(0)) + " " + BOX, str(a + b), f"{a} + {b}: carry in the ones and the tens")
+        while True:
+            a = rng.choice([4, 5, 6, 7, 8]) * 100 + rng.choice([0, 0, rng.randint(1, 8)])
+            b = rng.randint(118, a - 45)
+            if b % 10 > a % 10 and b // 10 % 10 > 0:
+                break
+        sub_t = ["A school has <b>{a}</b> students. <b>{b}</b> of them are boys. How many are girls?",
+                 "{N} needs <b>{a}</b> points to win. {N} has <b>{b}</b> points. How many more points does {N} need?",
+                 "A plane has <b>{a}</b> seats. <b>{b}</b> people are on board. How many seats are empty?",
+                 "A tree is <b>{a}</b> cm tall. A bush is <b>{b}</b> cm tall. How much taller is the tree?",
+                 "A jar held <b>{a}</b> jelly beans. <b>{b}</b> were eaten. How many are left?",
+                 "{N} is reading a book with <b>{a}</b> pages. {N} has read <b>{b}</b> pages. How many pages are left to read?",
+                 "A ribbon is <b>{a}</b> cm long. <b>{b}</b> cm is cut off. How long is the ribbon now?",
+                 "There were <b>{a}</b> tickets for the concert. <b>{b}</b> have been sold. How many are left?",
+                 "What is the difference between <b>{a}</b> and <b>{b}</b>?",
+                 "A bike costs <b>${a}</b>. {N} has saved <b>${b}</b>. How much more money does {N} need?"][j]
+        pre = "$" if "$" in sub_t else ""
+        add(sub_t.format(a=a, b=b, N=name(1)) + f" {pre}{BOX}", f"{pre}{a - b}", f"{a} − {b} (borrow across the zero); check: {a - b} + {b} = {a}")
+    else:
+        while True:
+            a, b = rng.randint(128, 486), rng.randint(37, 298)
+            if a % 10 + b % 10 >= 10:
+                break
+        add(f"{a} + {b} = {BOX}", str(a + b))
+        while True:
+            a, b = rng.randint(402, 905), rng.randint(118, 389)
+            if a % 10 < b % 10 and a - b > 50:
+                break
+        add(f"{a} &minus; {b} = {BOX}", str(a - b))
 
     # 5 times fact, 6 division fact
     if n <= 3:
@@ -269,6 +342,8 @@ def build(n):
         add(f"{x} &times; {y} = {BOX}", str(x * y))
     else:  # stretch: 2-digit x 1-digit
         x, y = rng.randint(13, 29), rng.randint(3, 5)
+        if n >= 11 and x % 10 == 0:
+            x += 3
         add(f"{x} &times; {y} = {BOX}", str(x * y), f"{x // 10 * 10} × {y} = {x // 10 * 10 * y}, {x % 10} × {y} = {x % 10 * y}")
     x, y = rng.randint(3, 9), rng.randint(6, 9)
     add(f"{x * y} &divide; {x} = {BOX}", str(y))
@@ -283,7 +358,17 @@ def build(n):
             ("cars", 6, 4, "A car park has {a} cars. How many wheels is that altogether?"),
             ("trays", 3, 12, "{N} bakes {a} trays of cupcakes with {b} cupcakes on each tray. How many cupcakes is that?"),
             ("packets", 9, 6, "Stickers come in packets of {b}. {N} buys {a} packets. How many stickers does {N} get?"),
-            ("bikes", 8, 3, "A shop has {a} tricycles. Each tricycle has {b} wheels. How many wheels are there?")]
+            ("bikes", 8, 3, "A shop has {a} tricycles. Each tricycle has {b} wheels. How many wheels are there?"),
+            ("carrots", 8, 6, "A garden has {a} rows of carrots with {b} carrots in each row. How many carrots are there?"),
+            ("juice", 7, 8, "Juice boxes come in packs of {b}. {N} buys {a} packs. How many juice boxes is that?"),
+            ("octopus", 9, 8, "An octopus has {b} arms. How many arms do {a} octopuses have altogether?"),
+            ("weeks", 4, 7, "There are {b} days in a week. How many days are there in {a} weeks?"),
+            ("crayons", 6, 9, "{N} has {a} boxes of crayons. Each box has {b} crayons. How many crayons are there altogether?"),
+            ("starfish", 7, 5, "A starfish has {b} arms. How many arms do {a} starfish have altogether?"),
+            ("chairs", 9, 9, "Chairs are set out in {a} rows with {b} chairs in each row. How many chairs are there?"),
+            ("toy cars", 8, 4, "A toy shop has {a} toy cars. Each car has {b} wheels. How many wheels is that?"),
+            ("dozen", 6, 12, "{N} bakes {a} dozen cupcakes. A dozen is {b}. How many cupcakes is that?"),
+            ("cricket", 5, 11, "A cricket team has {b} players. How many players are there in {a} teams?")]
     _, a, b, text = mult[i]
     add(text.format(a=a, b=b, N=name(0)) + " " + BOX, str(a * b), f"{a} × {b}")
     div = [(36, 4, "{t} stickers are shared equally between {d} friends. How many stickers does each friend get?"),
@@ -295,7 +380,17 @@ def build(n):
            (72, 9, "{t} pencils are put into {d} equal bundles. How many pencils are in each bundle?"),
            (54, 6, "A farmer puts {t} eggs into cartons of {d}. How many cartons does she fill?"),
            (45, 5, "{t} cents is shared equally between {d} children. How many cents does each child get?"),
-           (64, 8, "{t} chairs are set out in {d} equal rows. How many chairs are in each row?")]
+           (64, 8, "{t} chairs are set out in {d} equal rows. How many chairs are in each row?"),
+           (32, 4, "{t} children sit at tables of {d}. How many tables are needed?"),
+           (54, 9, "{N} shares {t} marbles equally between {d} friends. How many marbles does each friend get?"),
+           (49, 7, "{t} days is how many weeks?"),
+           (81, 9, "{t} stickers are shared equally between {d} children. How many stickers does each child get?"),
+           (42, 7, "A teacher puts {t} books on shelves, {d} books on each shelf. How many shelves does the teacher fill?"),
+           (35, 5, "Lollies cost {d}c each. How many lollies can {N} buy with {t}c?"),
+           (72, 8, "{t} eggs are packed in rows of {d}. How many rows are there?"),
+           (24, 3, "Some tricycles have {t} wheels altogether. A tricycle has {d} wheels. How many tricycles are there?"),
+           (56, 7, "{N} reads {t} pages in {d} days, the same number each day. How many pages does {N} read each day?"),
+           (90, 10, "{t} cents is how many 10c coins?")]
     t, d, text = div[i]
     add(text.format(t=t, d=d, N=name(1)) + " " + BOX, str(t // d), f"{t} ÷ {d}")
 
@@ -353,6 +448,13 @@ def build(n):
         html, ans = f"3 &times; 8 = 6 &times; {SBOX}", 4
     if n == 10:
         html, ans = f"{SBOX} &divide; 3 = 10 &minus; 4", 18
+    if n >= 11:  # (left with ? as the box, right side, answer) — each checked below
+        q12 = [("6 * ?", "3 * 8", 4), ("? / 4", "9", 36), ("7 * 4", "? + 8", 20), ("56 / ?", "7", 8), ("? * 5", "50 - 15", 7),
+               ("9 * 3", "3 * ?", 9), ("48 / 6", "? - 2", 10), ("? * 6", "18 + 12", 5), ("8 * 5", "4 * ?", 10), ("? / 7", "2 + 4", 42)][n - 11]
+        left, right, ans = q12
+        assert eval(left.replace("?", str(ans))) == eval(right.replace("?", str(ans)))
+        pretty = lambda e: e.replace("*", "&times;").replace("/", "&divide;").replace("-", "&minus;").replace("?", SBOX)
+        html = f"{pretty(left)} = {pretty(right)}"
     add(html, str(ans))
 
     # 13 number line
@@ -379,7 +481,9 @@ def build(n):
 
     # 15-16 money
     items = [("pencil", "ruler"), ("juice", "apple"), ("comic", "yo-yo"), ("drink", "sandwich"), ("ball", "whistle"),
-             ("notebook", "pen"), ("muffin", "milk"), ("sticker book", "marker"), ("cap", "bottle of water"), ("bus ticket", "banana")]
+             ("notebook", "pen"), ("muffin", "milk"), ("sticker book", "marker"), ("cap", "bottle of water"), ("bus ticket", "banana"),
+             ("hat", "scarf"), ("comic", "icy pole"), ("kite", "ball of string"), ("puzzle", "pencil case"), ("toy car", "balloon"),
+             ("book", "bookmark"), ("smoothie", "muffin"), ("frisbee", "tube of sunscreen"), ("paintbrush", "pot of paint"), ("lunchbox", "drink bottle")]
     p1, p2 = rng.randrange(115, 395, 5), rng.randrange(120, 380, 5)
     note_paid = 500 if p1 + p2 < 480 else 1000
     it1, it2 = items[i]
@@ -395,7 +499,7 @@ def build(n):
     for hh, mm in (((h % 12) + 1, m), (h, (m + 30) % 60), ((m // 5) or 12, (h * 5) % 60), ((h - 2) % 12 + 1, m)):
         if len(c_opts) < 4:
             c_opts.add(clock_str(hh, mm))
-    c_opts = list(c_opts)
+    c_opts = sorted(c_opts)
     rng.shuffle(c_opts)
     words = {0: f"{h} o'clock", 15: f"quarter past {h}", 30: f"half past {h}", 45: f"quarter to {h % 12 + 1}"}.get(m, f"{m} minutes past {h}" if m < 30 else f"{60 - m} minutes to {h % 12 + 1}")
     add('<div style="display:flex;gap:18px;align-items:center"><div>What time does this clock show?' + mc(c_opts, "two") + "</div><div>" + clock_svg(h, m) + "</div></div>",
@@ -406,7 +510,9 @@ def build(n):
     if e[0] == "add":
         _, sh_, sm, mins = e
         fh, fm = add_minutes(sh_, sm, mins)
-        event = ["A movie", "A football game", "A school concert", "A swimming lesson", "A birthday party", "A library visit", "A puppet show", "A cooking class", "A bus trip", "A music lesson"][i]
+        event = ["A movie", "A football game", "A school concert", "A swimming lesson", "A birthday party", "A library visit", "A puppet show", "A cooking class", "A bus trip", "A music lesson",
+                 "A dance class", "A soccer match", "A science show", "A tennis lesson", "A school play", "A swimming carnival",
+                 "A train trip", "A painting class", "A magic show", "A bike ride"][i]
         add(f"{event} starts at <b>{ampm(sh_, sm)}</b> and goes for <b>{dur(mins)}</b>. What time does it finish? {BOX}", ampm(fh, fm), f"{ampm(sh_, sm)} + {dur(mins)}")
     else:
         _, h1, m1, h2, m2 = e
@@ -425,11 +531,21 @@ def build(n):
         ("How long is the grey bar?<div class=\"fig\">" + ruler_svg(2, 9) + "</div>" + BOX + " cm", "7 cm", "it starts at 2, not 0: 9 − 2"),
         ("Which unit is best for measuring the length of a swimming pool?" + mc(["millilitres", "metres", "kilograms", "centimetres"]), "metres", ""),
         ("A square has sides of 7 cm. What is its perimeter? " + BOX + " cm", "28 cm", "4 × 7"),
+        ("A plank is 3 metres long. How many centimetres long is it? " + BOX + " cm", "300 cm", "1 m = 100 cm"),
+        ("A bag of flour weighs 1 kg. Mum uses 350 g. How many grams are left? " + BOX + " g", "650 g", "1 kg = 1000 g; 1000 − 350"),
+        ("Which unit is best for measuring how heavy a dog is?" + mc(["litres", "kilograms", "centimetres", "millilitres"]), "kilograms", ""),
+        ("What is the perimeter of this rectangle?<div class=\"fig\">" + rect_svg(150, 60, "8 cm", "3 cm") + "</div>" + BOX + " cm", "22 cm", "8 + 3 + 8 + 3"),
+        ("A bottle holds 1 litre of water. Ava pours out 400 mL. How much water is left? " + BOX + " mL", "600 mL", "1 L = 1000 mL; 1000 − 400"),
+        ("How long is the grey bar?<div class=\"fig\">" + ruler_svg(3, 8) + "</div>" + BOX + " cm", "5 cm", "it starts at 3, not 0: 8 − 3"),
+        ("Which is the <b>longest</b>?" + mc(["1 m", "90 cm", "1 m 20 cm", "110 cm"]), "1 m 20 cm", "1 m 20 cm = 120 cm"),
+        ("A rectangle has a perimeter of 18 cm. Its long sides are 6 cm each. How long is each short side? " + BOX + " cm", "3 cm", "6 + 6 = 12, 18 − 12 = 6, 6 ÷ 2 = 3"),
+        ("Leo is 132 cm tall. His sister is 18 cm shorter. How tall is his sister? " + BOX + " cm", "114 cm", "132 − 18"),
+        ("How many minutes are there in 2 hours? " + BOX, "120", "60 + 60"),
     ]
     add(*meas[i])
 
     # 20 shapes
-    poly_q = {0: 6, 2: 8, 6: 5, 9: 7}
+    poly_q = {0: 6, 2: 8, 6: 5, 9: 7, 10: 8, 13: 6, 16: 5, 19: 4}
     if i in poly_q:
         target = poly_q[i]
         pool = [k for k in [3, 4, 5, 6, 7, 8] if k != target]
@@ -441,7 +557,9 @@ def build(n):
             f"{letter} ({names_[target]})", ", ".join(f"{l} {names_[k]} {k}" for l, k in zip("ABCD", kinds)))
     else:
         solid = {1: ("cube", "edges", 12), 3: ("square pyramid", "faces", 5), 4: ("cylinder", "flat faces", 2),
-                 5: ("triangular prism", "vertices (corners)", 6), 7: ("square", "lines of symmetry", 4), 8: ("rectangular prism (box shape)", "vertices (corners)", 8)}[i]
+                 5: ("triangular prism", "vertices (corners)", 6), 7: ("square", "lines of symmetry", 4), 8: ("rectangular prism (box shape)", "vertices (corners)", 8),
+                 11: ("triangular pyramid", "faces", 4), 12: ("cube", "faces", 6), 14: ("rectangle", "lines of symmetry", 2),
+                 15: ("square pyramid", "vertices (corners)", 5), 17: ("triangular prism", "faces", 5), 18: ("cylinder", "curved surfaces", 1)}[i]
         shape, what, ans = solid
         add(f"How many <b>{what}</b> does a {shape} have? {BOX}", str(ans))
 
@@ -486,7 +604,17 @@ def build(n):
            ("A bag holds 8 oranges. How many oranges are in 6 bags and 5 loose oranges?", 6 * 8 + 5, "6 × 8 = 48, 48 + 5 = 53"),
            ("35 stickers are shared equally between 5 children. Then each child gets 4 more. How many stickers does each child have now?", 35 // 5 + 4, "35 ÷ 5 = 7, 7 + 4 = 11"),
            ("Tickets cost $9 each. {N} buys 4 tickets and pays with a $50 note. How much change does {N} get?", 50 - 4 * 9, "4 × 9 = 36, 50 − 36 = 14 → $14"),
-           ("A spider has 8 legs and a beetle has 6 legs. How many legs do 3 spiders and 2 beetles have altogether?", 3 * 8 + 2 * 6, "24 + 12 = 36")]
+           ("A spider has 8 legs and a beetle has 6 legs. How many legs do 3 spiders and 2 beetles have altogether?", 3 * 8 + 2 * 6, "24 + 12 = 36"),
+           ("{N} had 125 stickers, got 48 more for a birthday, then gave 36 away. How many stickers does {N} have now?", 125 + 48 - 36, "125 + 48 = 173, 173 − 36 = 137"),
+           ("A bus had 38 people on it. At the first stop 15 got off and 9 got on. How many people are on the bus now?", 38 - 15 + 9, "38 − 15 = 23, 23 + 9 = 32"),
+           ("Pens cost $3 each. {N} buys 6 pens and pays with a $20 note. How much change does {N} get?", 20 - 6 * 3, "6 × 3 = 18, 20 − 18 = 2 → $2"),
+           ("A school has 245 boys and 238 girls. 150 children go on an excursion. How many children stay at school?", 245 + 238 - 150, "245 + 238 = 483, 483 − 150 = 333"),
+           ("{N} reads 8 pages every day for 7 days, then 5 more pages. How many pages is that altogether?", 8 * 7 + 5, "8 × 7 = 56, 56 + 5 = 61"),
+           ("A hall has 400 seats. 168 adults and 145 children sit down. How many seats are empty?", 400 - 168 - 145, "168 + 145 = 313, 400 − 313 = 87"),
+           ("Apples are packed in bags of 6. A shop has 9 bags and sells 4 bags. How many apples are left?", (9 - 4) * 6, "9 − 4 = 5 bags, 5 × 6 = 30"),
+           ("{N} has $50, then spends $17 on a book and $8 on lunch. How much money is left?", 50 - 17 - 8, "17 + 8 = 25, 50 − 25 = 25 → $25"),
+           ("A farmer collected 156 eggs. 27 were cracked. The farmer sold 100 of the good eggs. How many good eggs are left?", 156 - 27 - 100, "156 − 27 = 129, 129 − 100 = 29"),
+           ("A rope is 90 cm long. {N} cuts off 3 pieces that are each 25 cm long. How many centimetres of rope are left?", 90 - 3 * 25, "3 × 25 = 75, 90 − 75 = 15 (cm)")]
     text, ans, note = two[i]
     pre = "$" if "$" in note else ""
     add(text.format(N=name(4)) + f" {pre}{BOX}", f"{pre}{ans}", note)
@@ -501,7 +629,12 @@ def build(n):
            ("Round <b>745</b> to the nearest ten.", "750"), ("Which is the best estimate for 198 + 403?" + mc(["500", "600", "700", "800"]), "600"),
            ("Round <b>1650</b> to the nearest hundred.", "1700"), ("Which is the best estimate for 61 + 29 + 48?" + mc(["120", "140", "160", "180"]), "140"),
            ("Round <b>238</b> to the nearest hundred.", "200"), ("Round <b>995</b> to the nearest ten.", "1000"),
-           ("Which is the best estimate for 812 − 397?" + mc(["300", "400", "500", "600"]), "400"), ("Round <b>2549</b> to the nearest hundred.", "2500")]
+           ("Which is the best estimate for 812 − 397?" + mc(["300", "400", "500", "600"]), "400"), ("Round <b>2549</b> to the nearest hundred.", "2500"),
+           ("Round <b>654</b> to the nearest ten.", "650"), ("Round <b>2350</b> to the nearest hundred.", "2400"),
+           ("Which is the best estimate for 389 + 412?" + mc(["700", "800", "900", "1000"]), "800"), ("Round <b>4096</b> to the nearest hundred.", "4100"),
+           ("Which is the best estimate for 905 − 497?" + mc(["300", "400", "500", "600"]), "400"), ("Round <b>1999</b> to the nearest ten.", "2000"),
+           ("Which is the best estimate for 49 + 51 + 98?" + mc(["150", "200", "250", "300"]), "200"), ("Round <b>3450</b> to the nearest thousand.", "3000"),
+           ("Round <b>865</b> to the nearest hundred.", "900"), ("Which is the best estimate for 6 × 49?" + mc(["240", "300", "350", "400"]), "300")]
     text, ans = rnd[i]
     add(text + ("" if "mc" in text or "opts" in text else f" {BOX}"), ans)
 
@@ -515,7 +648,7 @@ def olympiad(n):
     WORK = '<div class="work"></div>'
 
     # B1 working backwards
-    x = [12, 9, 15, 26, 7, 14, 8, 30, 22, 6][i]
+    x = [12, 9, 15, 26, 7, 14, 8, 30, 22, 6, 16, 11, 13, 18, 20, 24, 10, 25, 34, 9][i]
     t = i % 5
     if t == 0:
         b = 7; c = 2 * x + b
@@ -536,7 +669,8 @@ def olympiad(n):
     # B2 shapes stand for numbers
     T, C, S, St = "&#9650;", "&#9679;", "&#9632;", "&#9733;"
     eq = lambda lines: '<div style="font-size:15pt;margin:6px 0 2px;line-height:1.7">' + "<br>".join(lines) + "</div>"
-    a, b = [(7, 5), (6, 9), (8, 3), (9, 4), (5, 8), (12, 4), (4, 7), (10, 6), (6, 2), (11, 3)][i]
+    a, b = [(7, 5), (6, 9), (8, 3), (9, 4), (5, 8), (12, 4), (4, 7), (10, 6), (6, 2), (11, 3),
+            (9, 6), (7, 8), (6, 7), (13, 5), (8, 9), (14, 9), (12, 5), (9, 8), (15, 7), (7, 11)][i]
     t = i % 5
     if t == 0:
         out.append((f"Each shape stands for a number." + eq([f"{T} + {T} = {2 * a}", f"{T} + {C} = {a + b}"]) + f"What number is {C}? {BOX}", b, f"{T} = {a}, so {C} = {a + b} − {a}"))
@@ -571,6 +705,26 @@ def olympiad(n):
          "".join(map(str, range(1, 26))).count("2"), "2, 12, 20, 21, 22 (two 2s), 23, 24, 25"),
         ("How many squares of <b>any size</b> can you find in this 3 × 3 grid?<div class=\"fig\">" + square_grid_svg(3) + "</div>",
          sum((3 - s + 1) ** 2 for s in range(1, 4)), "9 small + 4 middle-sized (2×2) + 1 big = 14"),
+        ("Ruby has <b>3 hats</b>, <b>2 scarves</b> and <b>2 pairs of gloves</b>. She wears one of each. How many different outfits can she make?",
+         len(list(product(range(3), range(2), range(2)))), "3 × 2 × 2 = 12"),
+        ("How many different 3-digit numbers can you make using the digits <b>1, 2</b> and <b>3</b>, using each digit once?",
+         len(list(permutations("123"))), "123, 132, 213, 231, 312, 321"),
+        ("<b>7 friends</b> each send a card to every other friend. How many cards are sent altogether?",
+         len(list(permutations(range(7), 2))), "each friend sends 6 cards: 7 × 6 = 42"),
+        ("How many different ways can you make <b>20c</b> using <b>5c</b>, <b>10c</b> and <b>20c</b> coins?",
+         sum(1 for f in range(5) for t_ in range(3) for w in range(2) if 5 * f + 10 * t_ + 20 * w == 20), "20c; 10c + 10c; 10c + 5c + 5c; four 5c"),
+        ("How many of the numbers from <b>1 to 50</b> have the digit <b>5</b> in them?",
+         sum(1 for v in range(1, 51) if "5" in str(v)), "5, 15, 25, 35, 45, 50"),
+        ("How many rectangles of <b>any size</b> can you find in this strip of 4 squares? (A square counts as a rectangle.)<div class=\"fig\">" + strip_svg(4) + "</div>",
+         sum(4 - w + 1 for w in range(1, 5)), "4 of size 1, 3 of size 2, 2 of size 3, 1 of size 4: 4 + 3 + 2 + 1 = 10"),
+        ("Mia writes all the numbers from <b>1 to 50</b>. How many times does she write the digit <b>3</b>?",
+         "".join(map(str, range(1, 51))).count("3"), "3, 13, 23, 43 and 30–39 (33 has two 3s): 4 + 11 = 15"),
+        ("How many 2-digit numbers have a tens digit that is <b>exactly 2 more</b> than the ones digit? (For example, 31.)",
+         sum(1 for v in range(10, 100) if v // 10 == v % 10 + 2), "20, 31, 42, 53, 64, 75, 86, 97"),
+        ("Ana, Ben, Cal and Dee line up. <b>Ana must be at the front.</b> How many different orders can they stand in?",
+         sum(1 for p in permutations("ABCD") if p[0] == "A"), "Ana first, then Ben, Cal, Dee in any order: 6"),
+        ("How many different ways can you choose <b>three different numbers</b> from 1, 2, 3, 4, 5 that add up to <b>9</b>?",
+         sum(1 for c in combinations(range(1, 6), 3) if sum(c) == 9), "1 + 3 + 5 and 2 + 3 + 4"),
     ]
     text, ans, note = counting[i]
     out.append((text + f" {BOX}{WORK}", ans, note))
@@ -585,7 +739,17 @@ def olympiad(n):
           ("In a yard there are some <b>ducks</b> and <b>dogs</b>. There are <b>9 animals</b> with <b>26 legs</b>. How many dogs?", 9, 26, 2, 4, "dogs"),
           ("A café has <b>tables</b> (4 legs) and <b>stools</b> (3 legs). There are <b>10</b> of them with <b>34 legs</b>. How many tables?", 10, 34, 3, 4, "tables"),
           ("Noah has only <b>$1</b> and <b>$2</b> coins. He has <b>11 coins</b> worth <b>$16</b>. How many $2 coins does he have?", 11, 16, 1, 2, "$2 coins"),
-          ("In a basketball game Ava scored only <b>2-point</b> and <b>3-point</b> shots. She made <b>9 shots</b> and scored <b>22 points</b>. How many 3-point shots?", 9, 22, 2, 3, "3-point shots")]
+          ("In a basketball game Ava scored only <b>2-point</b> and <b>3-point</b> shots. She made <b>9 shots</b> and scored <b>22 points</b>. How many 3-point shots?", 9, 22, 2, 3, "3-point shots"),
+          ("A farmer has some <b>chickens</b> and <b>cows</b>. There are <b>12 heads</b> and <b>34 legs</b>. How many cows are there?", 12, 34, 2, 4, "cows"),
+          ("A car park has <b>motorbikes</b> (2 wheels) and <b>cars</b> (4 wheels). There are <b>10</b> vehicles and <b>28 wheels</b>. How many cars?", 10, 28, 2, 4, "cars"),
+          ("Sam has only <b>20c</b> and <b>50c</b> coins. He has <b>8 coins</b> worth <b>$2.20</b>. How many 50c coins does he have?", 8, 220, 20, 50, "50c coins"),
+          ("In a jar there are some <b>ants</b> (6 legs) and <b>spiders</b> (8 legs). There are <b>9 bugs</b> with <b>60 legs</b>. How many spiders?", 9, 60, 6, 8, "spiders"),
+          ("Ella has only <b>$2 coins</b> and <b>$5 notes</b>. She has <b>9</b> of them worth <b>$27</b>. How many $5 notes does she have?", 9, 27, 2, 5, "$5 notes"),
+          ("A room has <b>stools</b> (3 legs) and <b>chairs</b> (4 legs). There are <b>11</b> seats with <b>38 legs</b>. How many chairs?", 11, 38, 3, 4, "chairs"),
+          ("Kai scored only <b>2-point</b> and <b>3-point</b> shots. He made <b>12 shots</b> and scored <b>29 points</b>. How many 3-point shots?", 12, 29, 2, 3, "3-point shots"),
+          ("A paddock has <b>ducks</b> and <b>sheep</b>. There are <b>15 animals</b> with <b>44 legs</b>. How many sheep?", 15, 44, 2, 4, "sheep"),
+          ("A shop has <b>tricycles</b> (3 wheels) and <b>go-karts</b> (4 wheels). There are <b>7</b> of them with <b>25 wheels</b>. How many go-karts?", 7, 25, 3, 4, "go-karts"),
+          ("Omar has only <b>10c</b> and <b>50c</b> coins. He has <b>10 coins</b> worth <b>$2.20</b>. How many 50c coins does he have?", 10, 220, 10, 50, "50c coins")]
     text, cnt, total, lo_v, hi_v, what = lc[i]
     sols = [k for k in range(cnt + 1) if k * hi_v + (cnt - k) * lo_v == total]
     assert len(sols) == 1, (n, sols)
@@ -653,6 +817,8 @@ def logic(i):
     if i == 8:
         sol = unique([v for v in range(10, 100) if v // 10 + v % 10 == 9 and v // 10 == v % 10 + 3], i)
         return ("I am a 2-digit number. My digits add up to <b>9</b>. My tens digit is <b>3 more</b> than my ones digit. What number am I? " + BOX + WORK, sol, "6 + 3 = 9 and 6 is 3 more than 3")
+    if i >= 10:
+        return logic2(i)
     ppl = ["Pat", "Quinn", "Ruby", "Sol", "Tia"]
     sols = [p for p in permutations(ppl) if p[2] == "Pat" and p[1] == "Quinn" and p[4] == "Ruby" and p.index("Sol") < p.index("Quinn")]
     sol = unique(sols, i)
@@ -660,8 +826,63 @@ def logic(i):
             sol[3], "front to back: Sol, Quinn, Pat, Tia, Ruby")
 
 
+def logic2(i):
+    """Logic puzzles for papers 11-20; each answer is brute-forced and must be unique."""
+    W = '<div class="work"></div>'
+    if i == 10:
+        ppl, pets = ["Ava", "Ben", "Cy"], ["cat", "dog", "fish"]
+        sols = [dict(zip(ppl, p)) for p in permutations(pets)]
+        sols = [d for d in sols if d["Ava"] not in ("cat", "dog") and d["Ben"] == "dog"]
+        return ("Ava, Ben and Cy each have a different pet: a <b>cat</b>, a <b>dog</b> or a <b>fish</b>.<br>&bull; Ava is allergic to fur.<br>&bull; Ben’s pet barks.<br>Which pet does Cy have? " + BOX,
+                unique([d["Cy"] for d in sols], i), "Ava can’t have fur, so fish; Ben has the dog; Cy has the cat")
+    if i == 11:
+        ppl = ["Ann", "Bo", "Cid", "Dee", "Eve"]
+        sols = [p for p in permutations(ppl) if p[4] == "Dee" and p[1] == "Eve" and p.index("Cid") < p.index("Ann") < p.index("Bo")]
+        return ("Five children ran a race.<br>&bull; Dee came last.<br>&bull; Eve came second.<br>&bull; Cid finished before Ann.<br>&bull; Ann finished before Bo.<br>Who came <b>third</b>? " + BOX + W,
+                unique([p[2] for p in sols], i), "order: Cid, Eve, Ann, Bo, Dee")
+    if i == 12:
+        ppl = ["Mia", "Leo", "Sam", "Zoe"]
+        sols = [p for p in permutations(ppl) if p.index("Mia") < p.index("Leo") and p.index("Leo") < p.index("Sam") and p.index("Zoe") < p.index("Mia")]  # oldest first
+        return ("&bull; Mia is older than Leo.<br>&bull; Sam is younger than Leo.<br>&bull; Zoe is older than Mia.<br>Who is the <b>second oldest</b>? " + BOX,
+                unique([p[1] for p in sols], i), "oldest to youngest: Zoe, Mia, Leo, Sam")
+    if i == 13:
+        def signs(prize):
+            return [prize == "A", prize != "B", prize != "A"]
+        return ("A prize is hidden in box A, B or C. Each box has a sign.<br>&bull; Box A: “The prize is in this box.”<br>&bull; Box B: “The prize is not in this box.”<br>&bull; Box C: “The prize is not in box A.”<br>Only <b>one</b> sign is true. Which box has the prize? " + BOX + W,
+                unique([b for b in "ABC" if sum(signs(b)) == 1], i), "try each box: only when the prize is in B is exactly one sign (C’s) true")
+    if i == 14:
+        return ("I am a number between 40 and 60. I am in the <b>6 times table</b>. My digits add up to <b>9</b>. What number am I? " + BOX + W,
+                unique([v for v in range(41, 60) if v % 6 == 0 and v // 10 + v % 10 == 9], i), "6-times-table numbers: 42, 48, 54; only 5 + 4 = 9")
+    if i == 15:
+        ppl = ["Kim", "Lou", "Max", "Nat"]
+        sols = [p for p in permutations(ppl) if p[3] == "Max" and abs(p.index("Kim") - p.index("Lou")) == 1 and abs(p.index("Lou") - 3) != 1 and p[0] != "Nat"]
+        return ("Kim, Lou, Max and Nat sit in a row of 4 seats.<br>&bull; Max sits at the right end.<br>&bull; Kim sits next to Lou.<br>&bull; Lou does not sit next to Max.<br>&bull; Nat is not at the left end.<br>Who sits <b>next to Max</b>? " + BOX + W,
+                unique(sorted({p[2] for p in sols}), i), "Nat must be in seat 3 (seat 2 would split Kim and Lou)")
+    if i == 16:
+        ppl, cols = ["Ann", "Bea", "Cal"], ["red", "blue", "green"]
+        sols = [dict(zip(ppl, p)) for p in permutations(cols)]
+        sols = [d for d in sols if d["Bea"] == "green" and d["Ann"] != "red"]
+        return ("Ann, Bea and Cal wear a <b>red</b>, a <b>blue</b> and a <b>green</b> top.<br>&bull; Bea’s top is the colour of grass.<br>&bull; Ann does not wear red.<br>What colour is Cal’s top? " + BOX,
+                unique([d["Cal"] for d in sols], i), "Bea green, Ann blue, Cal red")
+    if i == 17:
+        days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        today = (days.index("Friday") + 1) % 7
+        return ("Yesterday was <b>Friday</b>. What day will it be <b>3 days after tomorrow</b>? " + BOX + W,
+                days[(today + 1 + 3) % 7], "today is Saturday, tomorrow is Sunday; 3 days after Sunday is Wednesday")
+    if i == 18:
+        gp = unique([g for g in range(1, 20) if g == 3 * 2], i)
+        return ("&bull; A cat weighs the same as <b>3 rabbits</b>.<br>&bull; A rabbit weighs the same as <b>2 guinea pigs</b>.<br>How many guinea pigs weigh the same as one cat? " + BOX + W,
+                gp, "each rabbit = 2 guinea pigs, so 3 rabbits = 3 × 2 = 6")
+    ppl = ["Amy", "Ben", "Cara", "Dan", "Eli"]
+    sols = [p for p in permutations(ppl) if p[4] == "Cara" and p[2] == "Dan" and p.index("Amy") < p.index("Ben") and p.index("Eli") == p.index("Amy") + 1]
+    return ("Five children stand in a line, one behind the other.<br>&bull; Cara is at the back.<br>&bull; Dan is in the middle.<br>&bull; Amy is in front of Ben.<br>&bull; Eli is just behind Amy.<br>Who is <b>just in front of Cara</b>? " + BOX + W,
+            unique([p[3] for p in sols], i), "front to back: Amy, Eli, Dan, Ben, Cara")
+
+
 def puzzle(i):
     WORK = '<div class="work"></div>'
+    if i >= 10:
+        return puzzle2(i)
     if i == 0:
         return ("A fence is <b>20 m</b> long. There is a post every <b>5 m</b>, including a post at each end. How many posts are there? " + BOX + WORK, 20 // 5 + 1, "posts at 0, 5, 10, 15, 20 m")
     if i == 1:
@@ -696,23 +917,129 @@ def puzzle(i):
     return ("It takes <b>3 minutes</b> to saw through a log. How long does it take to cut a log into <b>5 pieces</b>? " + BOX + " minutes" + WORK, (5 - 1) * 3, "5 pieces need only 4 cuts: 4 × 3")
 
 
+def puzzle2(i):
+    W = '<div class="work"></div>'
+    if i == 10:
+        return ("A path is <b>30 m</b> long. There is a tree every <b>3 m</b>, including a tree at each end. How many trees are there? " + BOX + W, 30 // 3 + 1, "trees at 0, 3, 6, … 30 m: 10 gaps + 1 = 11")
+    if i == 11:
+        return ("What is 2 + 4 + 6 + 8 + 10 + 12 + 14 + 16 + 18 + 20? <small>(Hint: pair up numbers that make 22.)</small> " + BOX + W, sum(range(2, 21, 2)), "five pairs of 22 = 110")
+    if i == 12:
+        sq = [2, 7, 6, 9, 5, 1, 4, 3, 8]
+        assert all(sum(sq[r * 3:r * 3 + 3]) == 15 for r in range(3)) and all(sum(sq[c::3]) == 15 for c in range(3))
+        grid = [2, None, 6, None, 5, "?", 4, 3, 8]
+        return ("In this magic square, every row, column and diagonal adds up to the <b>same total</b>. What number goes in the ? box?" + magic_html(grid) + BOX + W, sq[5],
+                "rows add to 15 (4 + 3 + 8); left column gives 9; 9 + 5 + ? = 15, so ? = 1")
+    if i == 13:
+        h, day = 0, 0
+        while True:
+            day += 1
+            h += 4
+            if h >= 12:
+                break
+            h -= 2
+        return ("A frog is at the bottom of a <b>12 m</b> well. Each day it jumps up <b>4 m</b>, but each night it slips back <b>2 m</b>. On which day does it get out? Day " + BOX + W, day,
+                "end of each night: 2, 4, 6, 8 m; on day 5 it jumps from 8 m to 12 m")
+    if i == 14:
+        seq = [2, 3, 5, 9, 17]
+        assert all(seq[k + 1] == 2 * seq[k] - 1 for k in range(4))
+        return ('What comes next? <div style="font-size:14pt;margin-top:4px">2, &nbsp;3, &nbsp;5, &nbsp;9, &nbsp;17, &nbsp;<span class="box" style="min-width:18mm"></span></div>' + W,
+                2 * seq[-1] - 1, "double and take away 1 (or: the gaps double 1, 2, 4, 8, 16)")
+    if i == 15:
+        start = 12 * 60
+        t = start + 1
+        while not (len(set(f"{(t // 60 - 1) % 12 + 1}{t % 60:02d}")) == 1):
+            t += 1
+        return ("A digital clock shows <b>12:00</b>. How many minutes until it next shows a time where <b>all the digits are the same</b> (like 2:22)? " + BOX + " minutes" + W,
+                t - start, "the next one is 1:11, which is 1 hour 11 minutes = 71 minutes later")
+    if i == 16:
+        age = unique([L for L in range(6, 40) if L + 24 == 4 * L], i)
+        return ("Mia is <b>6</b> and her mum is <b>30</b>. How old will Mia be when her mum is exactly <b>4 times</b> as old as her? " + BOX + W, age,
+                "mum is always 24 years older; at 8 and 32, 32 = 4 × 8")
+    if i == 17:
+        coins = [5, 10, 20, 50]
+        sols = sorted({tuple(sorted(c, reverse=True)) for c in product(coins, repeat=3) if sum(c) == 50})
+        sol = unique(sols, i)
+        return ("Lucas has <b>4 coins</b> that add up to exactly <b>$1</b>. One of them is a <b>50c</b> coin. The coins are 5c, 10c, 20c or 50c. What are the other three coins? " + BOX + W,
+                " + ".join(f"{c}c" for c in sol), "the other three make 50c: 20c + 20c + 10c is the only way with 3 coins")
+    if i == 18:
+        k = unique([v for v in range(1, 40) if v + (v + 1) == 37], i)
+        return ("Two numbers that are next to each other (like 6 and 7) add up to <b>37</b>. What are the two numbers? " + BOX + W, f"{k} and {k + 1}", "37 − 1 = 36, 36 ÷ 2 = 18; 18 + 19 = 37")
+    times = list(range(8 * 60, 9 * 60 + 1, 15))
+    return ("A bus leaves every <b>15 minutes</b>, starting at <b>8:00 am</b>. How many buses leave from 8:00 am to 9:00 am (count both 8:00 and 9:00)? " + BOX + W, len(times),
+            "8:00, 8:15, 8:30, 8:45, 9:00 = 5")
+
+
+def warmup(n):
+    """Six column sums for papers 11+: carrying, borrowing and subtracting across zeros."""
+    rng = random.Random(9000 + n)
+    W = []
+    while True:  # carry in ones and tens
+        a, b = rng.randint(235, 589), rng.randint(147, 389)
+        if a % 10 + b % 10 >= 10 and (a // 10 % 10) + (b // 10 % 10) + 1 >= 10 and a + b < 1000:
+            break
+    W.append(([a, b], "+", a + b, "carry twice"))
+    while True:  # 3-digit + 2-digit, carry into the hundreds
+        a, b = rng.randint(462, 789), rng.randint(38, 97)
+        if a % 10 + b % 10 >= 10 and (a // 10 % 10) + (b // 10) + 1 >= 10:
+            break
+    W.append(([a, b], "+", a + b, "carry twice"))
+    while True:  # three numbers
+        a, b, c = rng.randint(26, 68), rng.randint(27, 59), rng.randint(15, 48)
+        if (a % 10 + b % 10 + c % 10) >= 10:
+            break
+    W.append(([a, b, c], "+", a + b + c, "add the ones first, then carry"))
+    while True:  # borrow once
+        a, b = rng.randint(452, 896), rng.randint(126, 389)
+        if a % 10 < b % 10 and (a // 10 % 10) > (b // 10 % 10) and a - b > 100:
+            break
+    W.append(([a, b], "−", a - b, f"check: {a - b} + {b} = {a}"))
+    while True:  # borrow twice
+        a, b = rng.randint(512, 935), rng.randint(168, 489)
+        if a % 10 < b % 10 and (a // 10 % 10) <= (b // 10 % 10) and a - b > 100:
+            break
+    W.append(([a, b], "−", a - b, f"check: {a - b} + {b} = {a}"))
+    while True:  # across zero
+        a = rng.choice([5, 6, 7, 8, 9]) * 100 + rng.choice([0, rng.randint(1, 6)])
+        b = rng.randint(137, a - 120)
+        if b % 10 > a % 10 and b // 10 % 10 > 0:
+            break
+    W.append(([a, b], "−", a - b, f"borrow across the zero; check: {a - b} + {b} = {a}"))
+    for nums, op, ans, _ in W:
+        assert ans == (sum(nums) if op == "+" else nums[0] - nums[1])
+    return W
+
+
+def colsum(nums, op):
+    rows = [f"<div>{v}</div>" for v in nums[:-1]] + [f'<div><span class="op">{op}</span>{nums[-1]}</div>']
+    return '<div class="colsum">' + "".join(rows) + '<div class="ansline"></div></div>'
+
+
 def render(n):
     A = build(n)
     B = olympiad(n)
     na = len(A)
+    W = warmup(n) if n >= 11 else []
     title = f"Year 3 Maths · Practice Paper {n}"
     parts_a = "".join(q(k + 1, h) for k, (h, _, _) in enumerate(A))
     parts_b = "".join(q(na + k + 1, h) for k, (h, _, _) in enumerate(B))
     rows = [(k + 1, a, note) for k, (_, a, note) in enumerate(A)] + [(na + k + 1, a, note) for k, (_, a, note) in enumerate(B)]
     tot = len(rows)
+    wrows = [(f"W{k + 1}", ans, note) for k, (_, _, ans, note) in enumerate(W)]
+    warm = ""
+    if W:
+        warm = ('<div class="part">Warm-up · Plus &amp; Minus &nbsp;<small>about 5 minutes · line up the columns · check with the opposite operation</small></div>'
+                '<div class="warm">' + "".join(f'<div class="wcell"><div class="n wn">W{k + 1}</div>{colsum(nums, op)}</div>' for k, (nums, op, _, _) in enumerate(W)) + "</div>")
     key = (f'<div class="key"><h2>Answers — {title}</h2><div class="sub">For the parent. 1 mark per question ({tot} marks).</div>'
            '<table><tr><th>Q</th><th>Answer</th><th>How to get it / accept</th></tr>'
-           + "".join(f'<tr><td>{k}</td><td class="a">{a}</td><td class="note">{note}</td></tr>' for k, a, note in rows)
-           + f'</table><div class="score"><b>Score:</b> Part A ____ / {na} &nbsp;&nbsp; Part B ____ / {len(B)} &nbsp;&nbsp; <b>Total ____ / {tot}</b> &nbsp;&nbsp; Time taken ______ min</div></div>')
+           + "".join(f'<tr><td>{k}</td><td class="a">{a}</td><td class="note">{note}</td></tr>' for k, a, note in wrows + rows)
+           + '</table><div class="score"><b>Score:</b> ' + (f"Warm-up ____ / {len(W)} &nbsp;&nbsp; " if W else "")
+           + f'Part A ____ / {na} &nbsp;&nbsp; Part B ____ / {len(B)} &nbsp;&nbsp; <b>Total ____ / {tot}</b> &nbsp;&nbsp; Time taken ______ min</div></div>')
+    warm_rule = ('<li><b>Start with the Plus &amp; Minus warm-up</b> (not timed in the 45 minutes). Write each answer under the line, then check it.</li>' if W else "")
     html = f'''<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><link rel="stylesheet" href="paper.css"></head><body>
 <div class="cover"><div class="cover-top"><div><h1>{title}</h1><div class="sub">NAPLAN-style questions + Maths Olympiad challenge</div></div><div class="clock-badge">⏱ 45 minutes</div></div>
 <div class="fields"><div>Name:</div><div>Date:</div><div>Start:</div><div>Finish:</div></div>
-<ul class="rules"><li>No calculator. Write your answers in the boxes, or fill in the circle ● for the right answer.</li><li>Part A should take about 30 minutes. Part B is a challenge — do your best!</li><li>In questions with = both sides must be equal. Work out the side you know first.</li></ul></div>
+<ul class="rules">{warm_rule}<li>No calculator. Write your answers in the boxes, or fill in the circle ● for the right answer.</li><li>Part A should take about 30 minutes. Part B is a challenge — do your best!</li><li>In questions with = both sides must be equal. Work out the side you know first.</li></ul></div>
+{warm}
 <div class="part">Part A · NAPLAN-style &nbsp;<small>Questions 1–{na}</small></div>
 {parts_a}
 <div class="part">Part B · Olympiad Challenge &nbsp;<small>Questions {na + 1}–{tot} · think carefully!</small></div>
@@ -727,7 +1054,7 @@ def render(n):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for n in range(1, 11):
+    for n in range(1, 21):
         rows = render(n)
         print(f"paper {n}: {len(rows)} questions")
         for k, a, note in rows:

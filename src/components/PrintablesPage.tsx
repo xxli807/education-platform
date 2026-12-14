@@ -11,7 +11,11 @@ import type { PrintableCollection } from '../data/printables';
  */
 function PrintablesPage({ collection }: { collection: PrintableCollection }) {
   const navigate = useNavigate();
-  const many = collection.sections.length > 2;
+  // A few short sections (OC: 5 sets each) sit side by side in 3 columns.
+  // Many papers per section (Year 3: up to 20) stack full width with a wide button grid.
+  const maxItems = Math.max(...collection.sections.map(s => s.items.length));
+  const columns = collection.sections.length > 2 && maxItems <= 6;
+  const stacked = collection.sections.length > 2 && !columns;
 
   return (
     <Box
@@ -22,7 +26,7 @@ function PrintablesPage({ collection }: { collection: PrintableCollection }) {
         py: 2,
       }}
     >
-      <Box sx={{ maxWidth: many ? 1200 : 1000, mx: 'auto' }}>
+      <Box sx={{ maxWidth: columns || stacked ? 1200 : 1000, mx: 'auto' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
           <IconButton
             aria-label="Back to home"
@@ -53,7 +57,7 @@ function PrintablesPage({ collection }: { collection: PrintableCollection }) {
             display: 'grid',
             gridTemplateColumns: {
               xs: '1fr',
-              md: many ? 'repeat(3, 1fr)' : '1fr 1fr',
+              md: columns ? 'repeat(3, 1fr)' : stacked ? '1fr' : '1fr 1fr',
             },
             gap: 3,
           }}
@@ -88,8 +92,8 @@ function PrintablesPage({ collection }: { collection: PrintableCollection }) {
                   display: 'grid',
                   gridTemplateColumns: {
                     xs: '1fr 1fr',
-                    sm: 'repeat(3, 1fr)',
-                    md: many ? '1fr' : '1fr 1fr',
+                    sm: stacked ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)',
+                    md: columns ? '1fr' : stacked ? 'repeat(5, 1fr)' : '1fr 1fr',
                   },
                   gap: 1.5,
                 }}
@@ -101,7 +105,7 @@ function PrintablesPage({ collection }: { collection: PrintableCollection }) {
                     href={`${import.meta.env.BASE_URL}${item.file}`}
                     target="_blank"
                     rel="noopener"
-                    aria-label={`Open ${s.title} ${item.label} (PDF)`}
+                    aria-label={`Open ${s.title} ${item.label}${item.note ? ` (${item.note})` : ''} PDF`}
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
@@ -127,7 +131,14 @@ function PrintablesPage({ collection }: { collection: PrintableCollection }) {
                     }}
                   >
                     <PrintIcon sx={{ color: s.accent }} />
-                    {item.label}
+                    <Box component="span" sx={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
+                      {item.label}
+                      {item.note && (
+                        <Box component="span" sx={{ fontSize: '0.8rem', fontWeight: 700, color: s.accent }}>
+                          {item.note}
+                        </Box>
+                      )}
+                    </Box>
                   </Box>
                 ))}
               </Box>

@@ -44,3 +44,9 @@ h1 { font-size: 21pt; margin: 0; letter-spacing: 0.3px; }
 .big { font-size: 14pt; margin-top: 4px; letter-spacing: 0.5px; }
 .jumble { margin: 4px 0 2px; font-style: italic; }
 .poem { margin: 0 0 8px; line-height: 1.55; }
+.warm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 18px; margin: 2px 0 12px; }
+.wcell { display: flex; gap: 10px; align-items: flex-start; break-inside: avoid; }
+.wn { font-size: 9pt; }
+.colsum { font-family: "Courier New", Courier, monospace; font-size: 19pt; font-weight: 700; text-align: right; min-width: 34mm; line-height: 1.25; letter-spacing: 3px; }
+.colsum .op { float: left; }
+.colsum .ansline { border-top: 2.5px solid #111; height: 12mm; margin-top: 3px; }
