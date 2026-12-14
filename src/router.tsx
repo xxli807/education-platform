@@ -49,6 +49,7 @@ const PrintablesSection = lazy(() => import('./components/PrintablesSection'));
 const OCOfficialPage = lazy(() => import('./components/OCOfficialPage'));
 const OCPastPage = lazy(() => import('./components/OCPastPage'));
 const OCExtraPage = lazy(() => import('./components/OCExtraPage'));
+const OCPrintablesPage = lazy(() => import('./components/OCPrintablesPage'));
 const CodeMonkeySection = lazy(() => import('./components/CodeMonkeySection'));
 
 // Root route
@@ -168,6 +169,13 @@ const codeRoute = createRoute({
 });
 
 // Build route tree
+const ocPrintablesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/oc-printables',
+  beforeLoad: authGuard,
+  component: OCPrintablesPage,
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   indexRoute,
@@ -183,6 +191,7 @@ const routeTree = rootRoute.addChildren([
   ocRoute,
   ocPastRoute,
   ocExtraRoute,
+  ocPrintablesRoute,
   codeRoute,
 ]);
 

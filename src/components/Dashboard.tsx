@@ -1055,7 +1055,9 @@ function Dashboard() {
                 justifyContent: 'center',
               }}
             >
-              <PrintIcon sx={{ fontSize: 56, color: palette.orange150, mb: 1 }} />
+              <PrintIcon
+                sx={{ fontSize: 56, color: palette.orange150, mb: 1 }}
+              />
               <Typography
                 variant="h5"
                 sx={{
@@ -1235,6 +1237,57 @@ function Dashboard() {
                 sx={{ color: palette.teal100, fontStyle: 'italic' }}
               >
                 3 sets · Reading · Maths · Thinking
+              </Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+        {/* OC Printables Card */}
+        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+          <Card
+            sx={{
+              ...cardStyle,
+              background: `linear-gradient(135deg, ${palette.navy950} 0%, ${palette.indigo950} 45%, ${palette.cyan950} 100%)`,
+              border: `3px solid ${palette.cyan400}`,
+              '&:hover': {
+                ...cardStyle['&:hover'],
+                borderColor: palette.cyan200,
+                boxShadow: `0 12px 36px ${withAlpha(palette.cyan400, 0.3)}`,
+              },
+            }}
+            onClick={() => navigate({ to: '/oc-printables' })}
+          >
+            <CardContent
+              sx={{
+                textAlign: 'center',
+                p: 3,
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+              }}
+            >
+              <PrintIcon sx={{ fontSize: 56, color: palette.cyan400, mb: 1 }} />
+              <Typography
+                variant="h5"
+                sx={{
+                  color: palette.blue100,
+                  fontWeight: 'bold',
+                  mb: 1,
+                  letterSpacing: '1px',
+                }}
+              >
+                OC Printables 🖨️
+              </Typography>
+              <Typography
+                sx={{ color: palette.cyan400, mb: 2, fontSize: '0.95rem' }}
+              >
+                OC-style papers to print on A4
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{ color: palette.cyan400, fontStyle: 'italic' }}
+              >
+                5 sets · Reading · Maths · Thinking ✏️
               </Typography>
             </CardContent>
           </Card>
