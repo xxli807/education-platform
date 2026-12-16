@@ -8,6 +8,7 @@ computed here, not typed by hand, so the key always matches the questions.
 Render to PDF with topdf.mjs.
 """
 import math
+from fractions import Fraction
 import os
 import random
 import sys
@@ -46,6 +47,8 @@ def add_minutes(h, m, mins):
 
 
 def ampm(h, m):
+    if (h, m) == (12, 0):
+        return "12 noon"
     hh = h % 12 or 12
     return f"{hh}:{m:02d} {'am' if h < 12 else 'pm'}"
 
@@ -163,7 +166,8 @@ def ruler_svg(a, b):
 
 
 def rect_svg(w, h, wl, hl):
-    s = ['<svg width="260" height="130" viewBox="0 0 260 130">',
+    ht = max(130, h + 40) if h >= 90 else h + 40
+    s = [f'<svg width="260" height="{ht}" viewBox="0 0 260 {ht}">',
          f'<rect x="40" y="18" width="{w}" height="{h}" fill="#fff" stroke="#111" stroke-width="2.5"/>',
          f'<text x="{40 + w / 2}" y="13" font-size="13" text-anchor="middle" {FONT}>{wl}</text>',
          f'<text x="{46 + w}" y="{22 + h / 2}" font-size="13" {FONT}>{hl}</text></svg>']
@@ -475,6 +479,12 @@ def build(n):
         correct = f"{sh}/{tot}"
         opts = [correct, f"{tot - sh}/{tot}", f"{sh}/{tot + 1}", f"{tot}/{sh}"]
         note = f"{sh} of {tot} equal parts"
+    # no distractor may be worth the same as the answer (e.g. 4/8 when 1/2 is shaded)
+    val = Fraction(sh, tot)
+    opts = [o for k, o in enumerate(opts) if k == 0 or Fraction(*map(int, o.split("/"))) != val]
+    for extra in (f"{sh}/{tot + 2}", f"{tot}/{sh + tot}", f"{sh + 1}/{tot}"):
+        if len(opts) < 4 and Fraction(*map(int, extra.split("/"))) != val and extra not in opts:
+            opts.append(extra)
     opts = list(dict.fromkeys(opts))
     rng.shuffle(opts)
     add('What fraction of the shape is shaded?<div class="fig">' + fraction_grid(cols, rows, sh) + "</div>" + mc(opts), correct, note)
@@ -569,7 +579,19 @@ def build(n):
     hi = max(range(len(vals)), key=lambda j: vals[j])
     lo = min(range(len(vals)), key=lambda j: vals[j])
     noun = ylabel.replace("Number of ", "").replace("Number ", "")
-    if title == "Ice cream flavours":
+    graph_q = {
+        "Weather in June": "How many more <b>{hi}</b> days were there than <b>{lo}</b> days?",
+        "Fruit sold": "How many more boxes of <b>{hi}</b> were sold than boxes of <b>{lo}</b>?",
+        "Rainy days": "How many more rainy days were there in <b>{hi}</b> than in <b>{lo}</b>?",
+        "Cars that drove past": "How many more <b>{hi}</b> cars drove past than <b>{lo}</b> cars?",
+        "Birds in the garden": "How many more <b>{hi}</b> birds than <b>{lo}</b> birds were in the garden?",
+        "Library books borrowed": "How many more books were borrowed on <b>{hi}</b> than on <b>{lo}</b>?",
+        "Goals scored": "How many more goals did the <b>{hi}</b> score than the <b>{lo}</b>?",
+        "Minutes spent reading": "How many more minutes were spent reading on <b>{hi}</b> than on <b>{lo}</b>?",
+    }
+    if title in graph_q:
+        q21 = graph_q[title].format(hi=cats[hi], lo=cats[lo]) + f" {BOX}"
+    elif title == "Ice cream flavours":
         q21 = f"How many more <b>{cats[hi]}</b> ice creams were sold than <b>{cats[lo]}</b>? {BOX}"
     elif title == "Books read":
         q21 = f"How many more books were read on <b>{cats[hi]}</b> than on <b>{cats[lo]}</b>? {BOX}"
@@ -600,7 +622,7 @@ def build(n):
            ("{N} saves $5 every week for 8 weeks, then spends $14 on a book. How much money is left?", 5 * 8 - 14, "5 × 8 = 40, 40 − 14 = 26 → $26"),
            ("There are 3 buses with 9 children on each bus, and 6 more children walk. How many children are there altogether?", 3 * 9 + 6, "3 × 9 = 27, 27 + 6 = 33"),
            ("24 children make teams of 4. Each team gets 3 balls. How many balls are needed?", 24 // 4 * 3, "24 ÷ 4 = 6 teams, 6 × 3 = 18"),
-           ("{N} has 50 cards. She gives 6 friends 7 cards each. How many cards does she have left?", 50 - 6 * 7, "6 × 7 = 42, 50 − 42 = 8"),
+           ("{N} has 50 cards and gives 6 friends 7 cards each. How many cards does {N} have left?", 50 - 6 * 7, "6 × 7 = 42, 50 − 42 = 8"),
            ("A bag holds 8 oranges. How many oranges are in 6 bags and 5 loose oranges?", 6 * 8 + 5, "6 × 8 = 48, 48 + 5 = 53"),
            ("35 stickers are shared equally between 5 children. Then each child gets 4 more. How many stickers does each child have now?", 35 // 5 + 4, "35 ÷ 5 = 7, 7 + 4 = 11"),
            ("Tickets cost $9 each. {N} buys 4 tickets and pays with a $50 note. How much change does {N} get?", 50 - 4 * 9, "4 × 9 = 36, 50 − 36 = 14 → $14"),
@@ -1020,6 +1042,7 @@ def render(n):
     na = len(A)
     W = warmup(n) if n >= 11 else []
     title = f"Year 3 Maths · Practice Paper {n}"
+    tight = "<style>.work { height: 16mm; } .q { margin-bottom: 9px; } .q:last-of-type .work { height: 14mm; } .end { margin-top: 4px; break-before: avoid; } .colsum { font-size: 17pt; } .colsum .ansline { height: 10mm; } .warm { gap: 4px 18px; }</style>" if n >= 11 else ""
     parts_a = "".join(q(k + 1, h) for k, (h, _, _) in enumerate(A))
     parts_b = "".join(q(na + k + 1, h) for k, (h, _, _) in enumerate(B))
     rows = [(k + 1, a, note) for k, (_, a, note) in enumerate(A)] + [(na + k + 1, a, note) for k, (_, a, note) in enumerate(B)]
@@ -1035,7 +1058,7 @@ def render(n):
            + '</table><div class="score"><b>Score:</b> ' + (f"Warm-up ____ / {len(W)} &nbsp;&nbsp; " if W else "")
            + f'Part A ____ / {na} &nbsp;&nbsp; Part B ____ / {len(B)} &nbsp;&nbsp; <b>Total ____ / {tot}</b> &nbsp;&nbsp; Time taken ______ min</div></div>')
     warm_rule = ('<li><b>Start with the Plus &amp; Minus warm-up</b> (not timed in the 45 minutes). Write each answer under the line, then check it.</li>' if W else "")
-    html = f'''<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><link rel="stylesheet" href="paper.css"></head><body>
+    html = f'''<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><link rel="stylesheet" href="paper.css">{tight}</head><body>
 <div class="cover"><div class="cover-top"><div><h1>{title}</h1><div class="sub">NAPLAN-style questions + Maths Olympiad challenge</div></div><div class="clock-badge">⏱ 45 minutes</div></div>
 <div class="fields"><div>Name:</div><div>Date:</div><div>Start:</div><div>Finish:</div></div>
 <ul class="rules">{warm_rule}<li>No calculator. Write your answers in the boxes, or fill in the circle ● for the right answer.</li><li>Part A should take about 30 minutes. Part B is a challenge — do your best!</li><li>In questions with = both sides must be equal. Work out the side you know first.</li></ul></div>

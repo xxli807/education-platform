@@ -86,6 +86,7 @@ def passage(title, paras):
 def render(n):
     P = PAPERS[n]
     title = f"Year 3 English · Practice Paper {n}"
+    tight = " .q { margin-bottom: 8px; } .passage { margin-bottom: 8px; } .line { height: 8.2mm; } .opts { margin-top: 3px; }" if n >= 11 else ""
     rows, k = [], 0
 
     def block(items):
@@ -115,7 +116,7 @@ def render(n):
            + '</table><div class="score"><b>Score:</b> '
            + " &nbsp; ".join(f"{name} ____ / {b - a + 1}" for name, a, b in parts)
            + f' &nbsp;&nbsp; <b>Total ____ / {tot}</b> &nbsp; Time ______ min</div></div>')
-    html = f'''<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><link rel="stylesheet" href="paper.css"><style>.key td.a {{ width: 96mm; }}</style></head><body>
+    html = f'''<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><link rel="stylesheet" href="paper.css"><style>.key td.a {{ width: 96mm; }}{tight}</style></head><body>
 <div class="cover"><div class="cover-top"><div><h1>{title}</h1><div class="sub">NAPLAN-style reading &amp; language + English challenge</div></div><div class="clock-badge">⏱ 45 minutes</div></div>
 <div class="fields"><div>Name:</div><div>Date:</div><div>Start:</div><div>Finish:</div></div>
 <ul class="rules"><li>Read each text carefully before you answer. You can look back at the text.</li><li>Fill in the circle ● for the right answer, or write in the box or on the lines.</li><li>Reading about 20 minutes · Spelling &amp; grammar about 15 minutes · Challenge about 10 minutes.</li></ul></div>
