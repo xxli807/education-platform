@@ -188,7 +188,7 @@ def strip_svg(n):
 
 def magic_html(grid):
     cells = "".join(
-        f'<td style="width:12mm;height:12mm;border:1.6px solid #111;text-align:center;font-size:15pt;font-weight:700">{"" if v is None else ("?" if v == "?" else v)}</td>'
+        f'<td style="width:12mm;height:12mm;border:1.6px solid #111;text-align:center;font-size:15pt;font-weight:700{";background:#d9d9d9" if v == "?" else ""}">{"" if v is None else v}</td>'
         + ("</tr><tr>" if i % 3 == 2 and i < 8 else "")
         for i, v in enumerate(grid))
     return f'<table style="border-collapse:collapse;margin:6px 0"><tr>{cells}</tr></table>'
@@ -667,7 +667,7 @@ def olympiad(n):
         out.append((f"I am thinking of a number. I <b>take away {b}</b> and then <b>multiply by 4</b>. I get <b>{c}</b>. What is my number? {BOX}{WORK}", x, f"{c} ÷ 4 = {c // 4}, {c // 4} + {b} = {x}"))
 
     # B2 shapes stand for numbers
-    T, C, S, St = "&#9650;", "&#9679;", "&#9632;", "&#9733;"
+    T, C, S, St = "&#9650;", "&#9679;", "&#9829;", "&#9733;"  # heart, not a filled square (looked like an answer box)
     eq = lambda lines: '<div style="font-size:15pt;margin:6px 0 2px;line-height:1.7">' + "<br>".join(lines) + "</div>"
     a, b = [(7, 5), (6, 9), (8, 3), (9, 4), (5, 8), (12, 4), (4, 7), (10, 6), (6, 2), (11, 3),
             (9, 6), (7, 8), (6, 7), (13, 5), (8, 9), (14, 9), (12, 5), (9, 8), (15, 7), (7, 11)][i]
@@ -891,7 +891,7 @@ def puzzle(i):
         sq = [8, 1, 6, 3, 5, 7, 4, 9, 2]
         assert all(sum(sq[r * 3:r * 3 + 3]) == 15 for r in range(3)) and all(sum(sq[c::3]) == 15 for c in range(3))
         grid = [8, None, 6, 3, 5, 7, 4, "?", 2]
-        return ("In this magic square, every row, column and diagonal adds up to the <b>same total</b>. What number goes in the ? box?" + magic_html(grid) + BOX, 9, "row 2 is 3 + 5 + 7 = 15; top middle = 15 − 8 − 6 = 1; middle column 1 + 5 + ? = 15, so ? = 9")
+        return ("In this magic square, every row, column and diagonal adds up to the <b>same total</b>. The <b>empty</b> squares are for working out (you can fill them in if it helps). Write the number that goes in the <b>?</b> square in the answer box." + magic_html(grid) + BOX, 9, "row 2 is 3 + 5 + 7 = 15; top middle = 15 − 8 − 6 = 1; middle column 1 + 5 + ? = 15, so ? = 9")
     if i == 3:
         h, day = 0, 0
         while True:
@@ -927,7 +927,7 @@ def puzzle2(i):
         sq = [2, 7, 6, 9, 5, 1, 4, 3, 8]
         assert all(sum(sq[r * 3:r * 3 + 3]) == 15 for r in range(3)) and all(sum(sq[c::3]) == 15 for c in range(3))
         grid = [2, None, 6, None, 5, "?", 4, 3, 8]
-        return ("In this magic square, every row, column and diagonal adds up to the <b>same total</b>. What number goes in the ? box?" + magic_html(grid) + BOX + W, sq[5],
+        return ("In this magic square, every row, column and diagonal adds up to the <b>same total</b>. The <b>empty</b> squares are for working out (you can fill them in if it helps). Write the number that goes in the <b>?</b> square in the answer box." + magic_html(grid) + BOX + W, sq[5],
                 "rows add to 15 (4 + 3 + 8); left column gives 9; 9 + 5 + ? = 15, so ? = 1")
     if i == 13:
         h, day = 0, 0
