@@ -881,3 +881,165 @@ def explain_item(rng, ctx, kind=None):
     a, b = rng.sample(range(3, 10), 2)
     return Q("explain", f"{N} says <b>{a} × {b}</b> is the same as <b>{b} × {a}</b>. Is that true? Draw or explain why.", "Yes",
              f"both are {a * b}; rows and columns of an array can be swapped")
+
+
+# ---------------------------------------------------------------- Part 2: Maths power (a little harder)
+VOCAB_DEF = [
+    ("What does <b>perimeter</b> mean?", "the distance all the way around a shape", ["the space inside a shape", "the number of corners", "the longest side"]),
+    ("What is a <b>vertex</b> of a shape?", "a corner, where edges meet", ["a flat side", "a curved line", "the middle of a shape"]),
+    ("What does <b>estimate</b> mean?", "make a sensible guess that is close", ["get the exact answer", "add up", "count backwards"]),
+    ("What is the <b>area</b> of a shape?", "the amount of surface inside it", ["the distance around it", "how heavy it is", "how tall it is"]),
+    ("A <b>digit</b> is", "one of the symbols 0 to 9 used to write numbers", ["a number bigger than 100", "a kind of fraction", "a measuring tool"]),
+    ("Which of these is a <b>right angle</b>?", "the corner of a square", ["the corner of a triangle with a sharp point", "the middle of a circle", "the edge of a cylinder"]),
+    ("A <b>quarter</b> of something is", "one of 4 equal parts", ["one of 2 equal parts", "one of 3 equal parts", "one of 10 equal parts"]),
+    ("Which word means <i>the answer to a subtraction</i>?", "difference", ["sum", "product", "total"]),
+    ("Which word means <i>the answer when you multiply</i>?", "product", ["sum", "difference", "remainder"]),
+    ("A <b>remainder</b> is", "what is left over after sharing equally", ["the answer to an addition", "a type of angle", "a number line"]),
+    ("Which unit measures <b>capacity</b> (how much a container holds)?", "litres", ["metres", "kilograms", "hours"]),
+    ("A <b>face</b> of a 3D object is", "a flat surface", ["a corner", "an edge", "a curved line"]),
+    ("Which word describes a shape with <b>4 equal sides and 4 right angles</b>?", "square", ["rectangle", "rhombus", "pentagon"]),
+    ("A <b>tally</b> is", "a way of counting using marks in groups of five", ["a kind of graph with bars", "a measuring cup", "a type of clock"]),
+    ("Which word means <i>the answer to an addition</i>?", "sum", ["difference", "product", "remainder"]),
+    ("Something that is <b>impossible</b>", "can never happen", ["will certainly happen", "might happen", "happens every day"]),
+    ("A shape is <b>symmetrical</b> if", "it can be folded so both halves match", ["it has four sides", "it is very big", "it has curved sides"]),
+    ("What is an <b>array</b>?", "objects set out in equal rows and columns", ["a list of numbers", "a kind of triangle", "a clock face"]),
+    ("Which unit measures <b>mass</b> (how heavy)?", "kilograms", ["litres", "centimetres", "minutes"]),
+    ("A <b>prism</b> has", "two matching ends joined by flat faces", ["no flat faces", "only one face", "a point at the top"]),
+]
+
+
+def vocab_calc(rng, ctx):
+    kind = rng.randrange(6)
+    a, b = rng.randint(6, 9), rng.randint(4, 9)
+    if kind == 0:
+        x, y = rng.randint(24, 68), rng.randint(15, 39)
+        return Q("short", f"What is the <b>sum</b> of {x} and {y}? {{box}}", x + y, "sum = add")
+    if kind == 1:
+        x, y = rng.randint(52, 95), rng.randint(17, 48)
+        return Q("short", f"What is the <b>difference</b> between {x} and {y}? {{box}}", x - y, "difference = take the smaller from the bigger")
+    if kind == 2:
+        return Q("short", f"What is the <b>product</b> of {a} and {b}? {{box}}", a * b, "product = multiply")
+    if kind == 3:
+        m = rng.choice([3, 4, 6, 7, 8, 9])
+        c = m * rng.randint(4, 9)
+        wrong = [c + 1, c - 1, c + 2 if (c + 2) % m else c + 3]
+        opts = wrong + [c]
+        rng.shuffle(opts)
+        return Q("mc", f"Which number is a <b>multiple</b> of {m}?", c, f"{c} = {m} × {c // m}", opts=[str(o) for o in opts])
+    if kind == 4:
+        x = rng.randint(13, 48)
+        return Q("short", f"What is <b>double</b> {x}, then <b>halved</b> again? {{box}}", x, "doubling then halving gets you back where you started", ext=False)
+    x = rng.randint(3, 9) * 4
+    return Q("short", f"What is <b>one quarter</b> of {x}? {{box}}", x // 4, f"{x} ÷ 4")
+
+
+def find_mistake(rng, ctx, kind):
+    N = ctx["name"]()
+    if kind == 0:  # forgot to carry
+        while True:
+            a, b = rng.randint(256, 689), rng.randint(147, 298)
+            if carries(a, b) >= 1:
+                break
+        wrong = int("".join(str((int(x) + int(y)) % 10) for x, y in zip(str(a), str(b))))
+        return Q("short", f"{N} worked out <b>{a} + {b} = {wrong}</b>. This is wrong. What is the correct answer? {{box}}", a + b, "the tens (and/or hundreds) were not carried")
+    if kind == 1:  # smaller-from-larger subtraction slip
+        while True:
+            a, b = rng.randint(512, 846), rng.randint(167, 389)
+            wrong = int("".join(str(abs(int(x) - int(y))) for x, y in zip(str(a), str(b))))
+            if wrong != a - b and a > b:
+                break
+        return Q("short", f"{N} worked out <b>{a} − {b} = {wrong}</b>. This is wrong. What is the correct answer? {{box}}", a - b, "took the smaller digit from the bigger one instead of borrowing")
+    if kind == 2:  # times-table slip
+        a, b = rng.choice([(7, 8), (6, 7), (8, 9), (6, 8), (7, 9)])
+        return Q("short", f"{N} says <b>{a} × {b} = {a * b - 2}</b>. What is the correct answer? {{box}}", a * b, f"{a} × {b} = {a * b}")
+    if kind == 3:  # 100 minutes in an hour
+        h, m = rng.randint(8, 10), rng.choice([40, 45, 50])
+        add_ = rng.choice([30, 35, 40])
+        wrong_m = m + add_
+        fh, fm = add_minutes(h, m, add_)
+        return Q("short", f"A lesson starts at <b>{h}:{m:02d}</b> and lasts <b>{add_} minutes</b>. {N} says it finishes at <b>{h}:{wrong_m}</b>. What is the correct finishing time? {{box}}",
+                 clock_str(fh, fm), "there are 60 minutes in an hour, not 100")
+    if kind == 4:  # place value
+        h, t, o = rng.randint(2, 8), rng.randint(1, 9), rng.randint(1, 9)
+        return Q("short", f"{N} wrote <b>{h} hundreds, {t} tens and {o} ones</b> as <b>{h}00{t}{o}</b>. What is the correct number? {{box}}", 100 * h + 10 * t + o, "each place holds one digit")
+    p1, p2 = rng.choice([(250, 175), (325, 190), (465, 285), (150, 275)])
+    return Q("short", f"{N} added <b>{money(p1)} + {money(p2)}</b> and got <b>${p1 // 100 + p2 // 100}.{(p1 % 100 + p2 % 100)}</b>. What is the correct total? ${{box}}",
+             money(p1 + p2), "100 cents make a dollar — carry into the dollars")
+
+
+def multi_step(rng, ctx, kind):
+    N = ctx["name"]()
+    if kind == 0:
+        c, s, away = rng.randint(3, 5), rng.randint(23, 29), rng.randint(9, 19)
+        return Q("short", f"A school has <b>{c}</b> classes with <b>{s}</b> students in each. <b>{away}</b> students are away today. How many students are at school? {{box}}",
+                 c * s - away, f"{c} × {s} = {c * s}, − {away}")
+    if kind == 1:
+        k, ad, nk, na = rng.choice([7, 8, 9]), rng.choice([12, 14, 15]), rng.randint(2, 3), 2
+        tot = nk * k + na * ad
+        return Q("short", f"Tickets cost <b>${ad}</b> for adults and <b>${k}</b> for children. {N}’s family buys <b>{na} adult</b> and <b>{nk} child</b> tickets and pays with a <b>$100</b> note. How much change? ${{box}}",
+                 100 - tot, f"{na} × {ad} + {nk} × {k} = {tot}; 100 − {tot}")
+    if kind == 2:
+        per, days = rng.choice([12, 15, 18]), rng.randint(4, 6)
+        book = per * days + rng.choice([20, 36, 45])
+        return Q("short", f"{N} reads <b>{per}</b> pages every day. The book has <b>{book}</b> pages. After <b>{days}</b> days, how many pages are left? {{box}}",
+                 book - per * days, f"{per} × {days} = {per * days}; {book} − {per * days}")
+    if kind == 3:
+        h, m = rng.choice([(5, 45), (6, 15), (6, 40)])
+        mv, dr = rng.choice([95, 110, 105]), rng.choice([20, 25, 35])
+        fh, fm = add_minutes(h + 12, m, mv + dr)
+        return Q("short", f"A movie starts at <b>{h}:{m:02d} pm</b> and lasts <b>{dur(mv)}</b>. The drive home takes <b>{dr} minutes</b>. What time does the family get home? {{box}}",
+                 ampm(fh, fm), f"{mv} + {dr} = {mv + dr} minutes after {h}:{m:02d} pm")
+    if kind == 4:
+        d = rng.choice([3, 4, 5])
+        tot = d * rng.randint(5, 9)
+        n_ = d - 1
+        extra = rng.randint(4, 9)
+        return Q("short", f"There are <b>{tot}</b> cupcakes. <b>{n_}/{d}</b> of them are eaten, then {N} bakes <b>{extra}</b> more. How many cupcakes are there now? {{box}}",
+                 tot - tot // d * n_ + extra, f"{n_}/{d} of {tot} = {tot // d * n_}; {tot} − {tot // d * n_} + {extra}")
+    if kind == 5:
+        a_m, a_cm, b_cm = rng.randint(1, 2), rng.choice([35, 45, 65]), rng.choice([75, 85, 90])
+        tot = a_m * 100 + a_cm + b_cm
+        return Q("short", f"One ribbon is <b>{a_m} m {a_cm} cm</b> long and another is <b>{b_cm} cm</b>. How long are they together? {{box}} m {{box2}} cm".replace("{box2}", '<span class="box" style="min-width:16mm"></span>'),
+                 f"{tot // 100} m {tot % 100} cm", f"{a_m * 100 + a_cm} + {b_cm} = {tot} cm")
+    side = rng.randint(4, 9)
+    return Q("short", f"A square has a perimeter of <b>{4 * side} cm</b>. A rectangle is twice as long as the square but just as wide. What is the rectangle’s perimeter? {{box}} cm",
+             f"{6 * side} cm", f"square side = {side}; rectangle {2 * side} by {side}: {2 * side} + {side} + {2 * side} + {side}")
+
+
+def two_step_missing(rng, ctx):
+    a, x, b = rng.randint(3, 8), rng.randint(3, 9), rng.randint(2, 15)
+    if rng.random() < 0.5:
+        return Q("short", f"{a} &times; {SBOX} + {b} = {a * x + b}", x, f"{a * x + b} − {b} = {a * x}, ÷ {a} = {x}")
+    return Q("short", f"{SBOX} &divide; {a} &minus; {b if b < x else 1} = {x - (b if b < x else 1)}", a * x, f"{x - (b if b < x else 1)} + {b if b < x else 1} = {x}, × {a} = {a * x}")
+
+
+def setting_out(rng, ctx, op):
+    if op == "+":
+        while True:
+            a, b = rng.randint(1268, 5789), rng.randint(1456, 3897)
+            if carries(a, b) >= 2:
+                break
+        ans = a + b
+    else:
+        a = rng.choice([3, 4, 5, 6, 7]) * 1000 + rng.choice([0, 0, rng.randint(1, 9)])
+        b = rng.randint(1128, a - 300)
+        if b % 10 <= a % 10:
+            b += 7 if b % 10 < 3 else 0
+        ans = a - b
+    sign = "+" if op == "+" else "&minus;"
+    return Q("short", f'Set this out in columns <b>neatly</b> on the grid, then work it out. <div class="big" style="margin:3px 0">{a} {sign} {b}</div><div class="sqgrid"></div>Answer: {{box}}',
+             ans, f"check: {ans} {'−' if op == '+' else '+'} {b} = {a}")
+
+
+def maths_power(rng, ctx, n):
+    """Part 2 for paper n: 10 slightly harder questions."""
+    i = n - 1
+    defq, defa, defw = VOCAB_DEF[i]
+    opts = [defa] + defw
+    rng.shuffle(opts)
+    mk = [(i * 2) % 6, (i * 2 + 3) % 6]
+    ms = rng.sample(range(7), 3)
+    return [Q("mc", defq, defa, "", opts=opts), vocab_calc(rng, ctx),
+            find_mistake(rng, ctx, mk[0]), find_mistake(rng, ctx, mk[1]),
+            multi_step(rng, ctx, ms[0]), multi_step(rng, ctx, ms[1]), multi_step(rng, ctx, ms[2]),
+            two_step_missing(rng, ctx), setting_out(rng, ctx, "+"), setting_out(rng, ctx, "−")]

@@ -29,11 +29,11 @@ def render(ns):
 
 
 def sparse(n):
+    """True if the last question page (the page before the answer key) is almost empty."""
     d = fitz.open(os.path.join(out, f"year3-{kind}-paper{n}.pdf"))
     words = [len(p.get_text().split()) for p in d]
-    last_q = words[-2] if len(words) > 1 else 999  # page before the answer key
-    split = not ("Answers" in d[-1].get_text() and "core" in d[-1].get_text())
-    return last_q < 80 or split, words
+    k = next(i for i, p in enumerate(d) if "Answers —" in p.get_text())
+    return words[k - 1] < 80, words
 
 
 todo = list(range(first, last + 1))

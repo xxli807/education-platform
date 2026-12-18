@@ -265,9 +265,11 @@ def render(n, used):
     else:
         parts, minutes, sub = speed(n, rng, ctx, used), 45, "Speed round · Problem solving · Challenge"
     if compact_level(n) >= 3:  # still too long: drop the last non-challenge question
-        qs = parts[-1][1] if parts[-1][0] != "speed" else parts[1][1]
+        qs = next(p[1] for p in reversed(parts) if p[0] != "speed" and any(not q.get("ext") for q in p[1]))
         idx = max(i for i, q in enumerate(qs) if not q.get("ext"))
         qs.pop(idx)
+    parts.append(("Part 2 · Maths power &nbsp;<small>about 15 minutes · a little harder · you can do it on another day</small>",
+                  S.maths_power(random.Random(9500 + n), ctx, n)))
     title = f"Year 3 Maths · Practice Paper {n}"
     html_q, rows, k = [], [], 0
     for part in parts:
@@ -295,7 +297,7 @@ def render(n, used):
             rows.append((k, q["answer"] + (" ★" if q.get("ext") else ""), q["note"]))
     tot = k
     intro = f'<div class="theme"><b>{theme["title"]}</b> — {theme["intro"]}</div>' if theme else ""
-    key = (f'<div class="key"><h2>Answers — {title}</h2><div class="sub">For the parent. 1 mark per question ({tot} marks). ★ = extension question.</div>'
+    key = (f'<div class="key{" long" if len(rows) > 34 else ""}"><h2>Answers — {title}</h2><div class="sub">For the parent. 1 mark per question ({tot} marks). ★ = extension question.</div>'
            '<table><tr><th>Q</th><th>Answer</th><th>How to get it / accept</th></tr>'
            + "".join(f'<tr><td>{q_}</td><td class="a">{a}</td><td class="note">{nt}</td></tr>' for q_, a, nt in rows)
            + f'</table><div class="score"><b>Score:</b> ____ / {tot} &nbsp;&nbsp; Time taken ______ min &nbsp;&nbsp; To practise again: Q ____________</div></div>')
@@ -304,9 +306,9 @@ def render(n, used):
              "adventure": "<li>The word problems are part of the story. Read each one carefully and write the answer in the box.</li><li>The ★ ones are challenges.</li>",
              "speed": "<li><b>Speed round:</b> answer as many as you can in about 10 minutes.</li><li>Then do the problem solving and the ★ challenges.</li>"}[fmt]
     html = f'''<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><link rel="stylesheet" href="paper.css"><style>{COMPACT_CSS[compact_level(n)]}</style></head><body>
-<div class="cover"><div class="cover-top"><div><h1>{title}</h1><div class="sub">{sub}</div></div><div class="clock-badge">⏱ {minutes} minutes</div></div>
+<div class="cover"><div class="cover-top"><div><h1>{title}</h1><div class="sub">{sub}</div></div><div class="clock-badge">⏱ {minutes} + 15 min</div></div>
 <div class="fields"><div>Name:</div><div>Date:</div><div>Start:</div><div>Finish:</div></div>
-<ul class="rules"><li>No calculator. Use the spaces for working if it helps.</li>{rules}</ul></div>
+<ul class="rules"><li>No calculator. Use the spaces for working if it helps.</li>{rules}<li><b>Part 2 (Maths power)</b> takes about 15 more minutes: maths words, find the mistake, harder problems and neat setting out.</li></ul></div>
 {intro}
 {"".join(html_q)}
 <div class="end">⭐ End of paper — check your answers! ⭐</div>

@@ -84,3 +84,9 @@ table.menu td, table.menu th { border: 1px solid #888; padding: 3px 7px; text-al
 table.menu th { background: #ececec; }
 .comic { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .comic > div { border: 1.6px solid #111; border-radius: 8px; padding: 5px 8px; font-size: 11.5pt; }
+.hw { position: relative; height: 12mm; border-bottom: 1.4px solid #444; }
+.hw::before { content: ""; position: absolute; left: 0; right: 0; top: 52%; border-top: 1px dashed #aaa; }
+.sqgrid { width: 72mm; height: 30mm; border: 1.3px solid #777; margin: 4px 0 6px;
+  background-image: linear-gradient(#c8c8c8 1px, transparent 1px), linear-gradient(90deg, #c8c8c8 1px, transparent 1px); background-size: 8mm 7.5mm; }
+.key.long table { font-size: 8.6pt; line-height: 1.18; }
+.key.long td, .key.long th { padding: 1px 4px; }

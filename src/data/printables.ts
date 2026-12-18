@@ -33,7 +33,7 @@ const englishNote = (n: number) =>
 export const year3Printables: PrintableCollection = {
   title: '🖨️ Printable Tests',
   intro:
-    'Year 3 practice papers to print on A4. They test NAPLAN skills in four different formats, so no two papers in a row look the same, and include ★ challenge questions for extension. Maths and English papers take 40–45 minutes, with the answers on the last page. Writing prompts take 40 minutes and end with a marking checklist. Tap a paper to open it, then use Share → Print (iPad) or the print button (computer).',
+    'Year 3 practice papers to print on A4. They test NAPLAN skills in four different formats, so no two papers in a row look the same, and include ★ challenge questions for extension. Maths and English papers take 40–45 minutes, plus a harder 15-minute Part 2 (English: vocabulary, fixing wrong words, grammar and neat punctuated writing; Maths: maths words, finding mistakes, harder problems and neat setting out). Answers are on the last page. Writing prompts take 40 minutes and end with a marking checklist. Tap a paper to open it, then use Share → Print (iPad) or the print button (computer).',
   pageBg: `linear-gradient(160deg, ${palette.navy950} 0%, ${palette.brown650} 60%, ${palette.navy650} 100%)`,
   muted: palette.orange150,
   sections: [

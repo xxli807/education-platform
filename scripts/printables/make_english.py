@@ -17,6 +17,7 @@ import sys
 
 from english_conventions import conventions
 from english_mixed import DETECTIVE, MIXED
+from english_power import power
 from english_reading import READING, SHORT
 from english_texts import TEXTS
 
@@ -123,6 +124,8 @@ def render_q(n, q, rng):
         bank_h = " &nbsp;·&nbsp; ".join(f"<b>{w}</b>" for w in bank)
         ans = ", ".join(f"{i + 1} {a}" for i, a in enumerate(q["answers"]))
         return wrap(t + f'<div class="bank">{bank_h}</div><div class="clozet">{text}</div>'), ans, q["note"]
+    if k == "neat":
+        return wrap(t + f'<div class="proof">{q["raw"]}</div><div class="hw"></div><div class="hw"></div>'), q["answer"], q["note"]
     if k == "proof":
         return wrap(t + f'<div class="proof">{q["passage"]}</div>' + LINE + LINE), "Fix: " + ", ".join(q["fixes"]), q["note"]
     raise ValueError(k)
@@ -172,6 +175,9 @@ def build(n):
         blocks.append(("Word work", None, core))
         sub, minutes = "Text Detective · two linked texts: read both, then answer and compare", 45
         rules = ["Read both texts first. Then answer the questions — look back at the texts as often as you like.", "The ★ questions are challenges."]
+    blocks.append(("Part 2 · Word power &amp; editing &nbsp;<small>about 15 minutes · you can do it on another day</small>",
+                   '<div class="tip">Vocabulary, fixing wrong words, grammar, and neat writing with punctuation. These are a little harder — take your time.</div>', power(n)))
+    rules.append("<b>Part 2 (Word power &amp; editing)</b> takes about 15 more minutes. Write the last two answers in your neatest handwriting.")
     return fmt, blocks, sub, minutes, rules, rng
 
 
@@ -192,12 +198,12 @@ def render(n):
             html.append(h)
             rows.append((k, a + (" ★" if q.get("ext") else ""), note))
     tot = k
-    key = (f'<div class="key"><h2>Answers — {title}</h2><div class="sub">For the parent. 1 mark per question ({tot} marks). ★ = extension question.</div>'
+    key = (f'<div class="key{" long" if len(rows) > 34 else ""}"><h2>Answers — {title}</h2><div class="sub">For the parent. 1 mark per question ({tot} marks). ★ = extension question.</div>'
            '<table><tr><th>Q</th><th>Answer</th><th>Notes / accept</th></tr>'
            + "".join(f'<tr><td>{i}</td><td class="a">{a}</td><td class="note">{nt}</td></tr>' for i, a, nt in rows)
            + f'</table><div class="score"><b>Score:</b> ____ / {tot} &nbsp;&nbsp; Time ______ min &nbsp;&nbsp; To practise again: Q ____________</div></div>')
     page = f'''<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><link rel="stylesheet" href="paper.css"><style>.key td.a {{ width: 96mm; }} {COMPACT_CSS[compact_level(n)]}</style></head><body>
-<div class="cover"><div class="cover-top"><div><h1>{title}</h1><div class="sub">{sub}</div></div><div class="clock-badge">⏱ {minutes} minutes</div></div>
+<div class="cover"><div class="cover-top"><div><h1>{title}</h1><div class="sub">{sub}</div></div><div class="clock-badge">⏱ {minutes} + 15 min</div></div>
 <div class="fields"><div>Name:</div><div>Date:</div><div>Start:</div><div>Finish:</div></div>
 <ul class="rules">{"".join(f"<li>{r}</li>" for r in rules)}</ul></div>
 {"".join(html)}
