@@ -50,3 +50,37 @@ h1 { font-size: 21pt; margin: 0; letter-spacing: 0.3px; }
 .colsum { font-family: "Courier New", Courier, monospace; font-size: 19pt; font-weight: 700; text-align: right; min-width: 34mm; line-height: 1.25; letter-spacing: 3px; }
 .colsum .op { float: left; }
 .colsum .ansline { border-top: 2.5px solid #111; height: 12mm; margin-top: 3px; }
+/* question styles for the varied-format papers */
+.tag { display: inline-block; font-size: 8.5pt; font-weight: 800; border: 1.3px solid #111; border-radius: 9px; padding: 0 6px; margin-right: 4px; vertical-align: 1px; }
+.tf { border-collapse: collapse; margin-top: 4px; font-size: 11.5pt; }
+.tf td { border: 1px solid #999; padding: 3px 8px; }
+.tf td.c { white-space: nowrap; font-size: 11pt; }
+.match { display: grid; grid-template-columns: 1.2fr 1fr; gap: 4px 26px; margin-top: 4px; }
+.mrow { margin: 3px 0; display: flex; align-items: center; gap: 4px; }
+.box.sm { min-width: 9mm; height: 8mm; margin: 0 6px 0 0; }
+.box.sm2 { min-width: 20mm; height: 8mm; margin-left: 3px; }
+table.grid { border-collapse: collapse; font-size: 12.5pt; }
+table.grid th, table.grid td { border: 1.4px solid #111; min-width: 12mm; height: 9mm; padding: 2px 8px; text-align: center; }
+table.grid th { background: #ececec; }
+table.grid td.blank { background: #fff; min-width: 16mm; }
+table.grid.small { font-size: 11pt; }
+table.grid.small th, table.grid.small td { height: 7mm; min-width: 10mm; }
+.speed { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; margin: 4px 0 8px; font-size: 13pt; }
+.sitem { display: flex; align-items: center; gap: 6px; break-inside: avoid; }
+.snum { font-size: 9pt; font-weight: 800; min-width: 18px; color: #333; }
+.theme { border: 2px dashed #111; border-radius: 10px; padding: 7px 12px; margin: 0 0 10px; font-size: 12pt; }
+table.grid.small td { white-space: nowrap; }
+.bank { border: 1.4px solid #111; border-radius: 6px; padding: 4px 10px; margin: 5px 0; font-size: 11.5pt; }
+.clozet { line-height: 2.1; }
+.gap { display: inline-block; min-width: 26mm; border-bottom: 1.6px solid #111; text-align: left; font-size: 8pt; vertical-align: -2px; color: #555; padding-left: 2px; }
+.proof { border: 1.4px dashed #111; border-radius: 6px; padding: 5px 10px; margin: 5px 0; font-size: 13pt; letter-spacing: 0.3px; }
+table.grid.sortt { width: 100%; margin-top: 4px; }
+table.grid.sortt td { height: 9mm; }
+.poster { border: 2px solid #111; border-radius: 8px; padding: 6px 12px; }
+.poster .ph { font-size: 15pt; font-weight: 900; text-align: center; margin: 2px 0 4px; letter-spacing: 0.5px; }
+.poster p { margin: 4px 0; }
+table.menu { border-collapse: collapse; width: 100%; font-size: 11.5pt; margin: 2px 0 4px; }
+table.menu td, table.menu th { border: 1px solid #888; padding: 3px 7px; text-align: left; vertical-align: top; }
+table.menu th { background: #ececec; }
+.comic { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.comic > div { border: 1.6px solid #111; border-radius: 8px; padding: 5px 8px; font-size: 11.5pt; }

@@ -23,10 +23,17 @@ export interface PrintableCollection {
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
+// The papers rotate through four formats (see scripts/printables/make_maths.py and make_english.py).
+const ADVENTURES = ['School fair', 'Zoo day', 'Camping trip', 'Sports carnival', 'Farmers’ market'];
+const mathsNote = (n: number) =>
+  ['Speed + problems', 'NAPLAN style', 'Mixed styles', ADVENTURES[Math.floor((n - 3) / 4)]][n % 4];
+const englishNote = (n: number) =>
+  ['Text detective', 'NAPLAN Reading', 'NAPLAN Conventions', 'Mixed English'][n % 4];
+
 export const year3Printables: PrintableCollection = {
   title: '🖨️ Printable Tests',
   intro:
-    'Year 3 practice papers to print on A4, in the style of NAPLAN. Maths and English papers take about 45 minutes, with the answers on the last page. Writing prompts take 40 minutes and end with a checklist for marking. Tap a paper to open it, then use Share → Print (iPad) or the print button (computer).',
+    'Year 3 practice papers to print on A4. They test NAPLAN skills in four different formats, so no two papers in a row look the same, and include ★ challenge questions for extension. Maths and English papers take 40–45 minutes, with the answers on the last page. Writing prompts take 40 minutes and end with a marking checklist. Tap a paper to open it, then use Share → Print (iPad) or the print button (computer).',
   pageBg: `linear-gradient(160deg, ${palette.navy950} 0%, ${palette.brown650} 60%, ${palette.navy650} 100%)`,
   muted: palette.orange150,
   sections: [
@@ -34,11 +41,12 @@ export const year3Printables: PrintableCollection = {
       key: 'maths',
       title: 'Year 3 Maths',
       emoji: '🔢',
-      blurb: 'Part A NAPLAN-style · Part B Olympiad challenge · Papers 11–20 start with a plus & minus warm-up',
+      blurb: 'NAPLAN style · mixed question styles · maths adventures · speed round + problem solving',
       accent: palette.orange200,
       bg: palette.orange950,
       items: range(20).map(n => ({
         label: `Paper ${n}`,
+        note: mathsNote(n),
         file: `printables/year3-maths-paper${n}.pdf`,
       })),
     },
@@ -46,11 +54,12 @@ export const year3Printables: PrintableCollection = {
       key: 'english',
       title: 'Year 3 English',
       emoji: '📖',
-      blurb: 'Reading · Spelling · Grammar · Challenge',
+      blurb: 'NAPLAN Reading · NAPLAN Conventions (spelling, grammar, punctuation) · mixed English · text detective',
       accent: palette.amber275,
       bg: palette.brown400,
       items: range(20).map(n => ({
         label: `Paper ${n}`,
+        note: englishNote(n),
         file: `printables/year3-english-paper${n}.pdf`,
       })),
     },
