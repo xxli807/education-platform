@@ -1,6 +1,5 @@
 import { palette, withAlpha } from '../theme/palette';
 import { Box, Typography } from '@mui/material';
-import { useEffect } from 'react';
 
 /** The slice of a Play-Zone round the giraffe scene needs. */
 export interface GiraffeRound {
@@ -21,16 +20,8 @@ const LEAF_POS = [
 /** Where a munched leaf flies to — the giraffe's mouth (head of the emoji). */
 const MOUTH = { left: '24%', top: 200 };
 
-function speak(text: string) {
-  if (typeof window === 'undefined' || !window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.9;
-  window.speechSynthesis.speak(u);
-}
-
 /**
- * Animated giraffe-under-a-tree scene for the Year 1 first-letter game.
+ * Animated giraffe-under-a-tree scene for the Kindy first-letter game.
  * Each leaf carries a letter; tapping the right one sends the leaf flying
  * into the giraffe's mouth (munch! sparkles), a wrong leaf just shakes while
  * the right one glows. Round flow stays with the parent — this is the fun.
@@ -39,13 +30,11 @@ function GiraffeTree({
   round,
   picked,
   roundNum,
-  muted,
   onPick,
 }: {
   round: GiraffeRound;
   picked: string | null;
   roundNum: number;
-  muted: boolean;
   onPick: (opt: string) => void;
 }) {
   const reveal = picked !== null;
@@ -53,14 +42,6 @@ function GiraffeTree({
   const answerIdx = round.options.indexOf(round.answer);
   const success = reveal && pickedIdx === answerIdx;
   const [emoji, word] = round.display.split('\n');
-
-  // say the task out loud at the start of each round
-  useEffect(() => {
-    if (muted) return;
-    speak(`${word}! Feed the giraffe the letter ${round.answer}!`);
-    // re-run per round only — word/answer change with roundNum
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roundNum, muted]);
 
   return (
     <Box
@@ -231,7 +212,8 @@ function GiraffeTree({
             lineHeight: 1.1,
           }}
         >
-          {word}
+          {/* the first letter is the question, so hide it until answered */}
+          {reveal ? word : `_${word.slice(1)}`}
         </Typography>
         <Typography
           sx={{

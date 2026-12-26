@@ -1,6 +1,5 @@
 import { palette, withAlpha } from '../theme/palette';
 import { Box, Typography } from '@mui/material';
-import { useEffect } from 'react';
 
 /** The slice of a Play-Zone round the river scene needs. */
 export interface FrogRound {
@@ -20,16 +19,8 @@ const STONE_POS = [
 
 const FROG_START = { left: '5%', bottom: 26 };
 
-function speak(text: string) {
-  if (typeof window === 'undefined' || !window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.9;
-  window.speechSynthesis.speak(u);
-}
-
 /**
- * Animated frog-crossing-the-river scene used by the Year 1 letter and
+ * Animated frog-crossing-the-river scene used by the Kindy / Year 1 letter and
  * counting games. Each stepping stone carries an answer option; tapping one
  * makes the frog leap onto it. Round flow (locking, scoring, auto-advance)
  * stays with the parent — this component is only the fun.
@@ -39,14 +30,12 @@ function FrogRiver({
   picked,
   roundNum,
   mode,
-  muted,
   onPick,
 }: {
   round: FrogRound;
   picked: string | null;
   roundNum: number;
   mode: 'letters' | 'numbers';
-  muted: boolean;
   onPick: (opt: string) => void;
 }) {
   const reveal = picked !== null;
@@ -55,23 +44,15 @@ function FrogRiver({
   const frogSpot = pickedIdx >= 0 ? STONE_POS[pickedIdx] : FROG_START;
   const success = reveal && pickedIdx === answerIdx;
 
-  // say the task out loud at the start of each round
-  useEffect(() => {
-    if (muted) return;
-    speak(
-      mode === 'letters'
-        ? `${round.answer}! Hop to the little ${round.answer}!`
-        : 'Count them, then hop to that number!'
-    );
-    // re-run per round only — round.answer changes with roundNum
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roundNum, muted]);
-
   return (
     <Box
       sx={{
         position: 'relative',
-        height: { xs: 330, sm: 380 },
+        // a tall pile to count needs more river, or its sign hides a stone
+        height: {
+          xs: round.display.split('\n').length > 2 ? 420 : 330,
+          sm: 380,
+        },
         borderRadius: '28px',
         border: `5px solid ${palette.white}`,
         boxShadow: `0 12px 30px ${withAlpha(palette.black, 0.15)}`,
@@ -192,9 +173,10 @@ function FrogRiver({
             color: palette.slate950,
             lineHeight: 1.25,
             wordBreak: 'break-word',
+            whiteSpace: 'pre-line',
             fontSize:
-              mode === 'numbers' && round.display.length > 12
-                ? { xs: '1.15rem', sm: '1.5rem' }
+              mode === 'numbers'
+                ? { xs: '1.3rem', sm: '1.6rem' }
                 : { xs: '2.2rem', sm: '2.8rem' },
           }}
         >
@@ -339,7 +321,6 @@ function FrogRiver({
           </Box>
         )}
       </Box>
-
     </Box>
   );
 }
