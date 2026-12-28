@@ -30,10 +30,24 @@ const mathsNote = (n: number) =>
 const englishNote = (n: number) =>
   ['Text detective', 'NAPLAN Reading', 'NAPLAN Conventions', 'Mixed English'][n % 4];
 
+// One spelling rule per day (see scripts/printables/make_neat.py).
+const NEAT_DAYS = [
+  'luckily, happily',
+  'suddenly, quickly',
+  'have, having',
+  'making, writing',
+  'running, stopped',
+  'Rule mix-up',
+  'cried, babies',
+  'there, their, too',
+  'said, because',
+  'Show what you know',
+];
+
 export const year3Printables: PrintableCollection = {
   title: '🖨️ Printable Tests',
   intro:
-    'Year 3 practice papers to print on A4. They test NAPLAN skills in four different formats, so no two papers in a row look the same, and include ★ challenge questions for extension. Maths and English papers take 40–45 minutes, plus a harder 15-minute Part 2 (English: vocabulary, fixing wrong words, grammar and neat punctuated writing; Maths: maths words, finding mistakes, harder problems and neat setting out). Answers are on the last page. Writing prompts take 40 minutes and end with a marking checklist. Tap a paper to open it, then use Share → Print (iPad) or the print button (computer).',
+    'Year 3 practice papers to print on A4. They test NAPLAN skills in four different formats, so no two papers in a row look the same, and include ★ challenge questions for extension. Maths and English papers take 40–45 minutes, plus a harder 15-minute Part 2 (English: vocabulary, fixing wrong words, grammar and neat punctuated writing; Maths: maths words, finding mistakes, harder problems and neat setting out). Answers are on the last page. Writing prompts take 40 minutes and end with a marking checklist. Neat Writing & Spelling has ten short day sheets, each with a page for the grown-up. Tap a paper to open it, then use Share → Print (iPad) or the print button (computer).',
   pageBg: `linear-gradient(160deg, ${palette.navy950} 0%, ${palette.brown650} 60%, ${palette.navy650} 100%)`,
   muted: palette.orange150,
   sections: [
@@ -74,6 +88,20 @@ export const year3Printables: PrintableCollection = {
         label: `Prompt ${n}`,
         note: n % 2 ? 'Story' : 'Persuasive',
         file: `printables/year3-writing-prompt${n}.pdf`,
+      })),
+    },
+    {
+      key: 'neat',
+      title: 'Neat Writing & Spelling',
+      emoji: '✏️',
+      blurb:
+        '15–20 min a day · even spaces between words, one spelling rule a day, fixing mistakes and dictation',
+      accent: palette.teal175,
+      bg: palette.teal875,
+      items: NEAT_DAYS.map((note, i) => ({
+        label: `Day ${i + 1}`,
+        note,
+        file: `printables/neat-writing-day${i + 1}.pdf`,
       })),
     },
   ],
