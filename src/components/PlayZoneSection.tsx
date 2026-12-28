@@ -1,35 +1,34 @@
 import { palette, withAlpha } from '../theme/palette';
-import {
-  Box,
-  Button,
-  IconButton,
-  Typography,
-  LinearProgress,
-} from '@mui/material';
+import { Box, Button, IconButton, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 import VolumeOffIcon from '@mui/icons-material/VolumeOff';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import LetterTracing from './LetterTracing';
 import FrogRiver from './FrogRiver';
 import GiraffeTree from './GiraffeTree';
+import { TruckRoad, TruckShow } from './MonsterTruck';
+import TapToCount from './TapToCount';
+import { OptionPicture, RoundPicture } from './PlayArt';
+import {
+  KINDY_ROUNDS,
+  type KindyGameId,
+  type Year1GameId,
+} from '../data/kindyContent';
+import type { Round } from '../data/playTypes';
+import { speak, stopSpeaking } from '../utils/speak';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type Level = 'year1' | 'year2';
+type Level = 'kindy' | 'year1' | 'year2';
 
-type GameId =
-  // Year 1 (gentle)
-  | 'letterTrace'
-  | 'letterMatch'
-  | 'beginningSound'
-  | 'missingLetter'
-  | 'countTap'
-  | 'addUp'
-  | 'giraffeLetters'
-  | 'shapes'
-  | 'numberBonds'
-  // Year 2 (challenge)
+type Year2GameId =
   | 'quickMaths'
   | 'timesTables'
   | 'numberPattern'
@@ -39,20 +38,13 @@ type GameId =
   | 'moneyMaths'
   | 'bonds100';
 
-interface Round {
-  /** big thing shown at the top of the card */
-  display: string;
-  /** instruction line */
-  prompt: string;
-  /** answer choices shown as big buttons */
-  options: string[];
-  /** the correct choice (must be one of options) */
-  answer: string;
-  /** render options in a larger font (letters/numbers) */
-  bigOptions?: boolean;
-  /** render the display in a smaller font (for word problems / sentences) */
-  displaySmall?: boolean;
-}
+/** free-drawing activities have no quiz rounds */
+type TraceGameId = 'letterTrace' | 'numberTrace';
+type QuizGameId = KindyGameId | Year1GameId | Year2GameId;
+type GameId = TraceGameId | QuizGameId;
+
+const isTrace = (id: GameId): id is TraceGameId =>
+  id === 'letterTrace' || id === 'numberTrace';
 
 interface GameMeta {
   id: GameId;
@@ -63,14 +55,14 @@ interface GameMeta {
   color2: string;
 }
 
-const ROUNDS_PER_GAME = 8;
+const ROUNDS_PER_GAME = 10;
 
-const GAMES_Y1: GameMeta[] = [
+const KINDY_LETTERS: GameMeta[] = [
   {
     id: 'letterTrace',
     title: 'ABC Tracing',
     emoji: '✍️',
-    blurb: 'Trace big & little letters',
+    blurb: 'Drive along the letters!',
     color: palette.blue675,
     color2: palette.teal375,
   },
@@ -83,60 +75,221 @@ const GAMES_Y1: GameMeta[] = [
     color2: palette.teal375,
   },
   {
-    id: 'beginningSound',
-    title: 'First Sound',
-    emoji: '🦁',
-    blurb: 'What letter does it start with?',
+    id: 'giraffeLetters',
+    title: 'Giraffe Munch',
+    emoji: '🦒',
+    blurb: 'Feed it the first letter',
     color: palette.amber625,
     color2: palette.orange325,
   },
   {
-    id: 'missingLetter',
-    title: 'Missing Letter',
-    emoji: '🔡',
-    blurb: 'Finish the alphabet',
+    id: 'soundMatch',
+    title: 'Same Sound',
+    emoji: '👄',
+    blurb: 'Which words start the same?',
     color: palette.purple425,
     color2: palette.magenta25,
+  },
+  {
+    id: 'rhymeTime',
+    title: 'Rhyme Time',
+    emoji: '🎵',
+    blurb: 'Cat, hat, bat!',
+    color: palette.teal525,
+    color2: palette.blue350,
+  },
+  {
+    id: 'syllables',
+    title: 'Clap the Word',
+    emoji: '👏',
+    blurb: 'How many claps?',
+    color: palette.orange825,
+    color2: palette.orange525,
+  },
+  {
+    id: 'sightWords',
+    title: 'Listen & Find',
+    emoji: '👂',
+    blurb: 'First words to know',
+    color: palette.pink650,
+    color2: palette.magenta25,
+  },
+];
+
+const KINDY_NUMBERS: GameMeta[] = [
+  {
+    id: 'numberTrace',
+    title: '123 Tracing',
+    emoji: '🖍️',
+    blurb: 'Drive along 0 to 10',
+    color: palette.blue675,
+    color2: palette.teal375,
   },
   {
     id: 'countTap',
     title: 'Froggy Counting',
     emoji: '🪷',
-    blurb: 'Count, then hop the river!',
+    blurb: 'Count to 10, then hop!',
+    color: palette.green550,
+    color2: palette.teal375,
+  },
+  {
+    id: 'tenFrame',
+    title: 'Ten Frame',
+    emoji: '🔟',
+    blurb: 'How many dots?',
+    color: palette.amber625,
+    color2: palette.orange325,
+  },
+  {
+    id: 'nextNumber',
+    title: 'Number Train',
+    emoji: '🚂',
+    blurb: 'What number comes next?',
+    color: palette.purple425,
+    color2: palette.magenta25,
+  },
+  {
+    id: 'moreLess',
+    title: 'More or Fewer',
+    emoji: '⚖️',
+    blurb: 'Which box has more?',
     color: palette.teal525,
     color2: palette.blue350,
+  },
+  {
+    id: 'shapes',
+    title: 'Shape Spotter',
+    emoji: '🔷',
+    blurb: 'Find the shape',
+    color: palette.orange825,
+    color2: palette.orange525,
+  },
+  {
+    id: 'patterns',
+    title: 'Pattern Party',
+    emoji: '🔴',
+    blurb: 'What comes next?',
+    color: palette.pink650,
+    color2: palette.magenta25,
+  },
+  {
+    id: 'sizes',
+    title: 'Size It Up',
+    emoji: '📏',
+    blurb: 'Biggest, smallest, longest',
+    color: palette.teal675,
+    color2: palette.teal375,
+  },
+  {
+    id: 'oddOneOut',
+    title: 'Odd One Out',
+    emoji: '🤔',
+    blurb: "Which one doesn't belong?",
+    color: palette.purple425,
+    color2: palette.blue675,
+  },
+];
+
+const Y1_LETTERS: GameMeta[] = [
+  {
+    id: 'missingLetter',
+    title: 'Missing Letter',
+    emoji: '🔡',
+    blurb: 'Finish the alphabet',
+    color: palette.blue675,
+    color2: palette.teal375,
+  },
+  {
+    id: 'middleSound',
+    title: 'Middle Letter',
+    emoji: '🧩',
+    blurb: 'c _ t … what goes in?',
+    color: palette.green550,
+    color2: palette.teal375,
+  },
+  {
+    id: 'readWord',
+    title: 'Read It!',
+    emoji: '📖',
+    blurb: 'Read the word, tap the picture',
+    color: palette.amber625,
+    color2: palette.orange325,
+  },
+  {
+    id: 'sightWords2',
+    title: 'More Words',
+    emoji: '👂',
+    blurb: 'Words you see in books',
+    color: palette.purple425,
+    color2: palette.magenta25,
+  },
+];
+
+const Y1_NUMBERS: GameMeta[] = [
+  {
+    id: 'countTap20',
+    title: 'Froggy to 20',
+    emoji: '🪷',
+    blurb: 'Count from 11 to 20',
+    color: palette.blue675,
+    color2: palette.teal375,
   },
   {
     id: 'addUp',
     title: 'Add It Up',
     emoji: '➕',
     blurb: 'Add the yummy things',
-    color: palette.teal525,
+    color: palette.green550,
     color2: palette.teal375,
   },
   {
-    id: 'giraffeLetters',
-    title: 'Giraffe Munch',
-    emoji: '🦒',
-    blurb: 'Feed the giraffe yummy letters!',
+    id: 'takeAway',
+    title: 'Take Away',
+    emoji: '➖',
+    blurb: 'How many are left?',
     color: palette.amber625,
-    color2: palette.gold650,
-  },
-  {
-    id: 'shapes',
-    title: 'Shape Spotter',
-    emoji: '🔷',
-    blurb: 'Name the shape',
-    color: palette.orange525,
-    color2: palette.amber625,
+    color2: palette.orange325,
   },
   {
     id: 'numberBonds',
     title: 'Number Bonds',
     emoji: '🔟',
     blurb: 'Make 10 and 20',
+    color: palette.purple425,
+    color2: palette.magenta25,
+  },
+  {
+    id: 'numberOrder',
+    title: 'Before & After',
+    emoji: '🔢',
+    blurb: 'Find the hidden number',
+    color: palette.teal525,
+    color2: palette.blue350,
+  },
+  {
+    id: 'skipCount',
+    title: 'Skip Counting',
+    emoji: '🦘',
+    blurb: 'Count by 2s, 5s and 10s',
     color: palette.orange825,
     color2: palette.orange525,
+  },
+  {
+    id: 'clockTime',
+    title: 'Tell the Time',
+    emoji: '🕒',
+    blurb: "O'clock and half past",
+    color: palette.pink650,
+    color2: palette.magenta25,
+  },
+  {
+    id: 'weekDays',
+    title: 'Days of the Week',
+    emoji: '📅',
+    blurb: 'Before and after',
+    color: palette.teal675,
+    color2: palette.teal375,
   },
 ];
 
@@ -207,89 +360,26 @@ const GAMES_Y2: GameMeta[] = [
   },
 ];
 
-const GAMES_BY_LEVEL: Record<Level, GameMeta[]> = {
-  year1: GAMES_Y1,
-  year2: GAMES_Y2,
-};
-const ALL_GAMES = [...GAMES_Y1, ...GAMES_Y2];
+const GROUPS_BY_LEVEL: Record<Level, { title?: string; games: GameMeta[] }[]> =
+  {
+    kindy: [
+      { title: '🔤 Letters & sounds', games: KINDY_LETTERS },
+      { title: '🔢 Numbers & shapes', games: KINDY_NUMBERS },
+    ],
+    year1: [
+      { title: '🔤 Letters & words', games: Y1_LETTERS },
+      { title: '🔢 Numbers & time', games: Y1_NUMBERS },
+    ],
+    year2: [{ games: GAMES_Y2 }],
+  };
+const ALL_GAMES = Object.values(GROUPS_BY_LEVEL).flatMap(groups =>
+  groups.flatMap(g => g.games)
+);
 
-// ─── Content pools ──────────────────────────────────────────────────────────
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-
-// emoji → word starting with a letter (Year 2 friendly)
-const PICTURE_WORDS: { emoji: string; word: string; letter: string }[] = [
-  { emoji: '🍎', word: 'Apple', letter: 'A' },
-  { emoji: '🐝', word: 'Bee', letter: 'B' },
-  { emoji: '🐱', word: 'Cat', letter: 'C' },
-  { emoji: '🐶', word: 'Dog', letter: 'D' },
-  { emoji: '🥚', word: 'Egg', letter: 'E' },
-  { emoji: '🐸', word: 'Frog', letter: 'F' },
-  { emoji: '🍇', word: 'Grapes', letter: 'G' },
-  { emoji: '🎩', word: 'Hat', letter: 'H' },
-  { emoji: '🦔', word: 'Igloo', letter: 'I' },
-  { emoji: '🤹', word: 'Juggle', letter: 'J' },
-  { emoji: '🪁', word: 'Kite', letter: 'K' },
-  { emoji: '🦁', word: 'Lion', letter: 'L' },
-  { emoji: '🌙', word: 'Moon', letter: 'M' },
-  { emoji: '👃', word: 'Nose', letter: 'N' },
-  { emoji: '🐙', word: 'Octopus', letter: 'O' },
-  { emoji: '🐷', word: 'Pig', letter: 'P' },
-  { emoji: '👑', word: 'Queen', letter: 'Q' },
-  { emoji: '🤖', word: 'Robot', letter: 'R' },
-  { emoji: '☀️', word: 'Sun', letter: 'S' },
-  { emoji: '🌳', word: 'Tree', letter: 'T' },
-  { emoji: '☂️', word: 'Umbrella', letter: 'U' },
-  { emoji: '🎻', word: 'Violin', letter: 'V' },
-  { emoji: '🐋', word: 'Whale', letter: 'W' },
-  { emoji: '🦊', word: 'Fox', letter: 'X' }, // x is hard; use as "boX"
-  { emoji: '🪀', word: 'Yo-yo', letter: 'Y' },
-  { emoji: '🦓', word: 'Zebra', letter: 'Z' },
-];
-
-const COUNT_EMOJIS = [
-  '🐥',
-  '🍓',
-  '⭐',
-  '🎈',
-  '🐠',
-  '🌸',
-  '🦋',
-  '🍩',
-  '🚗',
-  '🐞',
-];
-
-// very easy first words for the 4-year-old's giraffe game (emoji + word)
-const EASY_WORDS: { emoji: string; word: string }[] = [
-  { emoji: '🐱', word: 'cat' },
-  { emoji: '🍎', word: 'apple' },
-  { emoji: '🐶', word: 'dog' },
-  { emoji: '☀️', word: 'sun' },
-  { emoji: '⚽', word: 'ball' },
-  { emoji: '🐟', word: 'fish' },
-  { emoji: '🎩', word: 'hat' },
-  { emoji: '🥚', word: 'egg' },
-  { emoji: '🥛', word: 'milk' },
-  { emoji: '⭐', word: 'star' },
-  { emoji: '🌳', word: 'tree' },
-  { emoji: '🦆', word: 'duck' },
-  { emoji: '🐮', word: 'cow' },
-  { emoji: '🐝', word: 'bee' },
-  { emoji: '🐷', word: 'pig' },
-  { emoji: '🚌', word: 'bus' },
-  { emoji: '🔑', word: 'key' },
-  { emoji: '🌙', word: 'moon' },
-  { emoji: '🧦', word: 'sock' },
-  { emoji: '🍌', word: 'banana' },
-];
-
-const SHAPES: { emoji: string; name: string }[] = [
-  { emoji: '🔴', name: 'Circle' },
-  { emoji: '🟦', name: 'Square' },
-  { emoji: '🔺', name: 'Triangle' },
-  { emoji: '⭐', name: 'Star' },
-  { emoji: '❤️', name: 'Heart' },
-  { emoji: '🔷', name: 'Diamond' },
+const LEVEL_TABS: { id: Level; label: string; sub: string }[] = [
+  { id: 'kindy', label: '🐣 Kindy', sub: 'Starting school' },
+  { id: 'year1', label: '🌱 Year 1', sub: 'Next step' },
+  { id: 'year2', label: '🚀 Year 2', sub: 'Challenge mode' },
 ];
 
 const CORRECT_CHEERS = [
@@ -299,6 +389,15 @@ const CORRECT_CHEERS = [
   'Super! 🚀',
   'Brilliant! 💫',
   'High five! ✋',
+];
+/** said aloud, so a child who can't read still hears the praise */
+const SPOKEN_CHEERS = [
+  'Yay!',
+  'Awesome!',
+  'You got it!',
+  'Super!',
+  'Brilliant!',
+  'High five!',
 ];
 const WRONG_CHEERS = [
   'Try again! 💪',
@@ -404,19 +503,6 @@ const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = <T,>(arr: T[]): T[] => [...arr].sort(() => Math.random() - 0.5);
 const cheer = (ok: boolean) => pick(ok ? CORRECT_CHEERS : WRONG_CHEERS);
 
-function uniqueOptions(
-  correct: string,
-  pool: string[],
-  count: number
-): string[] {
-  const opts = new Set<string>([correct]);
-  let guard = 0;
-  while (opts.size < count && guard++ < 200) {
-    opts.add(pick(pool));
-  }
-  return shuffle([...opts]);
-}
-
 // plausible numeric distractors clustered around the correct answer
 function numberOptions(correct: number, spread: number): string[] {
   const opts = new Set<string>([String(correct)]);
@@ -430,139 +516,8 @@ function numberOptions(correct: number, spread: number): string[] {
 }
 
 // ─── Round generators ─────────────────────────────────────────────────────────
-/** every game except the free-drawing tracing activity runs on quiz rounds */
-type QuizGameId = Exclude<GameId, 'letterTrace'>;
-
-function makeRound(game: QuizGameId): Round {
+function makeRound(game: QuizGameId, level: number): Round {
   switch (game) {
-    case 'letterMatch': {
-      const letter = pick(ALPHABET);
-      const others = uniqueOptions(
-        letter.toLowerCase(),
-        ALPHABET.map(l => l.toLowerCase()),
-        4
-      );
-      return {
-        display: letter,
-        prompt: `Hop to the little letter for "${letter}"`,
-        options: others,
-        answer: letter.toLowerCase(),
-        bigOptions: true,
-      };
-    }
-    case 'beginningSound': {
-      const item = pick(PICTURE_WORDS);
-      const options = uniqueOptions(item.letter, ALPHABET, 4);
-      return {
-        display: `${item.emoji}\n${item.word}`,
-        prompt: 'Which letter does it start with?',
-        options,
-        answer: item.letter,
-        bigOptions: true,
-      };
-    }
-    case 'missingLetter': {
-      // sometimes use lowercase letters for variety
-      const lower = Math.random() < 0.5;
-      const alpha = lower ? ALPHABET.map(l => l.toLowerCase()) : ALPHABET;
-      // pick a start so we always have a middle gap: A B _ D
-      const startIdx = randInt(0, alpha.length - 4);
-      const seq = alpha.slice(startIdx, startIdx + 4);
-      const gapPos = randInt(1, 2); // hide a middle letter
-      const answer = seq[gapPos];
-      const shown = seq.map((l, i) => (i === gapPos ? '_' : l)).join('  ');
-      const options = uniqueOptions(answer, alpha, 4);
-      return {
-        display: shown,
-        prompt: 'Which letter is missing?',
-        options,
-        answer,
-        bigOptions: true,
-      };
-    }
-    case 'countTap': {
-      const n = randInt(2, 20);
-      const emoji = pick(COUNT_EMOJIS);
-      const options = uniqueOptions(
-        String(n),
-        Array.from({ length: 20 }, (_, i) => String(i + 1)),
-        4
-      );
-      return {
-        display: emoji.repeat(n),
-        prompt: 'Count them, then hop to that number!',
-        options,
-        answer: String(n),
-        bigOptions: true,
-      };
-    }
-    case 'addUp': {
-      const a = randInt(1, 5);
-      const b = randInt(1, Math.min(5, 10 - a));
-      const emoji = pick(COUNT_EMOJIS);
-      const sum = a + b;
-      const options = uniqueOptions(
-        String(sum),
-        Array.from({ length: 12 }, (_, i) => String(i + 1)),
-        4
-      );
-      return {
-        display: `${emoji.repeat(a)}  ➕  ${emoji.repeat(b)}`,
-        prompt: `What is ${a} + ${b}?`,
-        options,
-        answer: String(sum),
-        bigOptions: true,
-      };
-    }
-    case 'giraffeLetters': {
-      const item = pick(EASY_WORDS);
-      const first = item.word[0];
-      const options = uniqueOptions(
-        first,
-        ALPHABET.map(l => l.toLowerCase()),
-        4
-      );
-      return {
-        display: `${item.emoji}\n${item.word}`,
-        prompt: `Which letter starts "${item.word}"?`,
-        options,
-        answer: first,
-        bigOptions: true,
-      };
-    }
-    case 'shapes': {
-      const shape = pick(SHAPES);
-      const options = shuffle([
-        shape.name,
-        ...shuffle(SHAPES.filter(s => s.name !== shape.name))
-          .slice(0, 3)
-          .map(s => s.name),
-      ]);
-      return {
-        display: shape.emoji,
-        prompt: 'What shape is this?',
-        options,
-        answer: shape.name,
-      };
-    }
-    case 'numberBonds': {
-      const total = pick([10, 10, 10, 20, 5]); // weight towards bonds of 10
-      const a = randInt(1, total - 1);
-      const answer = total - a;
-      const options = uniqueOptions(
-        String(answer),
-        Array.from({ length: total + 1 }, (_, i) => String(i)),
-        4
-      );
-      return {
-        display: `${a}  +  ❓  =  ${total}`,
-        prompt: `What goes with ${a} to make ${total}?`,
-        options,
-        answer: String(answer),
-        bigOptions: true,
-      };
-    }
-
     // ─── Year 2 challenge games ───────────────────────────────────────────────
     case 'quickMaths': {
       const mode = randInt(0, 2);
@@ -745,7 +700,22 @@ function makeRound(game: QuizGameId): Round {
         bigOptions: true,
       };
     }
+    default:
+      // Kindy starts with three choices; keeping going adds a fourth
+      return KINDY_ROUNDS[game](level > 1 ? 4 : 3);
   }
+}
+
+const roundKey = (r: Round) =>
+  [r.say, r.visual ? JSON.stringify(r.visual) : r.display, r.answer].join('|');
+
+/** a new round that hasn't come up yet in this game (small pools may repeat) */
+function freshRound(game: QuizGameId, level: number, seen: Set<string>): Round {
+  let round = makeRound(game, level);
+  for (let i = 0; i < 40 && seen.has(roundKey(round)); i++)
+    round = makeRound(game, level);
+  seen.add(roundKey(round));
+  return round;
 }
 
 // ─── Sound (Web Audio, no assets) ──────────────────────────────────────────────
@@ -797,60 +767,158 @@ function PlayZoneSection() {
   const [muted, setMuted] = useState(
     () => localStorage.getItem('playMuted') === '1'
   );
-  const [level, setLevel] = useState<Level>(() =>
-    localStorage.getItem('playLevel') === 'year2' ? 'year2' : 'year1'
+  /** goes up each time the child keeps going after ten rounds */
+  const [truckLevel, setTruckLevel] = useState(1);
+  /** wrong cards already tapped this round (Kindy / Year 1 can try again) */
+  const [tried, setTried] = useState<string[]>([]);
+  const [level, setLevel] = useState<Level>(() => {
+    const saved = localStorage.getItem('playStage');
+    if (saved === 'kindy' || saved === 'year1' || saved === 'year2')
+      return saved;
+    // before Kindy had its own tab, 'year1' meant the little ones' games
+    return localStorage.getItem('playLevel') === 'year2' ? 'year2' : 'kindy';
+  });
+  const [totalStars, setTotalStars] = useState(() =>
+    Number(localStorage.getItem('playTotalStars') || '0')
   );
+  /** right first time, in a row: three or more turns on the turbo */
+  const [streak, setStreak] = useState(0);
+  const seenRounds = useRef(new Set<string>());
+  const nextTimer = useRef<number | undefined>(undefined);
 
   const chime = useChime(muted);
 
-  const totalStars = useMemo(() => {
-    return Number(localStorage.getItem('playTotalStars') || '0');
-  }, [finished]);
-
-  const startGame = useCallback((id: GameId) => {
-    setActiveGame(id);
-    setStars(0);
-    setRoundNum(1);
-    setPicked(null);
-    setFeedback(null);
-    setFinished(false);
-    setRound(id === 'letterTrace' ? null : makeRound(id));
+  const cancelPending = useCallback(() => {
+    window.clearTimeout(nextTimer.current);
+    stopSpeaking();
   }, []);
+  useEffect(() => cancelPending, [cancelPending]);
 
-  const nextRound = useCallback(() => {
-    if (!activeGame || activeGame === 'letterTrace') return;
-    if (roundNum >= ROUNDS_PER_GAME) {
-      setFinished(true);
-      // bank the stars earned this game
-      const banked =
-        Number(localStorage.getItem('playTotalStars') || '0') + stars;
-      localStorage.setItem('playTotalStars', String(banked));
-      return;
-    }
-    setRoundNum(n => n + 1);
-    setPicked(null);
-    setFeedback(null);
-    setRound(makeRound(activeGame));
-  }, [activeGame, roundNum, stars]);
+  // read each new question aloud, for children who can't read yet
+  useEffect(() => {
+    if (round?.say && !muted && !finished) speak(round.say);
+  }, [round, muted, finished]);
+
+  const startGame = useCallback(
+    (id: GameId, atLevel = 1) => {
+      cancelPending();
+      seenRounds.current.clear();
+      setActiveGame(id);
+      setTruckLevel(atLevel);
+      setStars(0);
+      setStreak(0);
+      setRoundNum(1);
+      setPicked(null);
+      setTried([]);
+      setFeedback(null);
+      setFinished(false);
+      setRound(
+        isTrace(id) ? null : freshRound(id, atLevel, seenRounds.current)
+      );
+    },
+    [cancelPending]
+  );
+
+  const nextRound = useCallback(
+    (earned: number) => {
+      if (!activeGame || isTrace(activeGame)) return;
+      if (roundNum >= ROUNDS_PER_GAME) {
+        setFinished(true);
+        // bank the stars earned this game
+        const banked =
+          Number(localStorage.getItem('playTotalStars') || '0') + earned;
+        localStorage.setItem('playTotalStars', String(banked));
+        setTotalStars(banked);
+        return;
+      }
+      setRoundNum(n => n + 1);
+      setPicked(null);
+      setTried([]);
+      setFeedback(null);
+      setRound(freshRound(activeGame, truckLevel, seenRounds.current));
+    },
+    [activeGame, roundNum, truckLevel]
+  );
+
+  // these render as an animated scene instead of answer cards
+  const isGiraffeGame = activeGame === 'giraffeLetters';
+  const isFrogGame =
+    activeGame === 'letterMatch' ||
+    activeGame === 'countTap' ||
+    activeGame === 'countTap20';
 
   const handlePick = useCallback(
     (opt: string) => {
-      if (!round || picked) return; // lock after first pick
+      if (!round || picked || tried.includes(opt)) return; // lock after answer
       const ok = opt === round.answer;
-      setPicked(opt);
-      setFeedback(cheer(ok));
       chime(ok);
-      if (ok) setStars(s => s + 1);
-      // auto-advance after a beat so kids see the result
-      window.setTimeout(
-        () => {
-          nextRound();
-        },
-        ok ? 900 : 1500
+      // little ones get another go on the cards instead of just being told
+      const canRetry = !!round.say && !isFrogGame && !isGiraffeGame;
+      if (!ok && canRetry) {
+        const hint = round.hint?.(opt) ?? 'Try again!';
+        setTried(t => [...t, opt]);
+        setStreak(0);
+        setFeedback(`${hint} 💪`);
+        if (!muted) speak(`Not that one. ${hint}`);
+        return;
+      }
+      const firstTry = ok && tried.length === 0;
+      const earned = stars + (firstTry ? 1 : 0);
+      const run = firstTry ? streak + 1 : 0;
+      const turbo = run > 0 && run % 3 === 0;
+      setPicked(opt);
+      setStreak(run);
+      setFeedback(
+        turbo
+          ? `${run} in a row! Turbo truck! 🔥`
+          : tried.length > 0
+            ? 'You found it! 👏'
+            : cheer(ok)
       );
+      setStars(earned);
+
+      // move on by itself, once kids have seen (and heard) the result
+      const next = (wait: number) => {
+        window.clearTimeout(nextTimer.current);
+        nextTimer.current = window.setTimeout(() => nextRound(earned), wait);
+      };
+      if (!round.sayAfter || muted) {
+        next(round.sayAfter ? (ok ? 2600 : 3400) : ok ? 900 : 1500);
+        return;
+      }
+      const praise = turbo
+        ? `${run} in a row! Turbo truck!`
+        : tried.length > 0
+          ? 'You found it!'
+          : ok
+            ? pick(SPOKEN_CHEERS)
+            : 'Good try!';
+      const words = `${praise} ${round.sayAfter}`;
+      // in case the voice never reports that it finished
+      next(2500 + words.length * 90);
+      speak(words, undefined, () => next(ok ? 500 : 1000));
     },
-    [round, picked, chime, nextRound]
+    [
+      round,
+      picked,
+      tried,
+      stars,
+      streak,
+      muted,
+      chime,
+      nextRound,
+      isFrogGame,
+      isGiraffeGame,
+    ]
   );
+
+  /** tracing earns a star straight away: it has no rounds to finish */
+  const addStar = useCallback(() => {
+    const banked = Number(localStorage.getItem('playTotalStars') || '0') + 1;
+    localStorage.setItem('playTotalStars', String(banked));
+    setTotalStars(banked);
+    setStars(s => s + 1);
+  }, []);
 
   const toggleMute = useCallback(() => {
     setMuted(m => {
@@ -861,21 +929,18 @@ function PlayZoneSection() {
   }, []);
 
   const backToHub = useCallback(() => {
+    cancelPending();
     setActiveGame(null);
     setRound(null);
     setFinished(false);
-  }, []);
+  }, [cancelPending]);
 
   const changeLevel = useCallback((next: Level) => {
     setLevel(next);
-    localStorage.setItem('playLevel', next);
+    localStorage.setItem('playStage', next);
   }, []);
 
   const meta = activeGame ? ALL_GAMES.find(g => g.id === activeGame)! : null;
-  // these two render as the animated frog-river scene instead of answer cards
-  const isFrogGame = activeGame === 'letterMatch' || activeGame === 'countTap';
-  const isGiraffeGame = activeGame === 'giraffeLetters';
-
   return (
     <Box
       sx={{
@@ -891,6 +956,7 @@ function PlayZoneSection() {
         @keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
         @keyframes wobble { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
         @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+        @keyframes confettiFall { 0% { transform: translateY(-30px) rotate(0); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(440px) rotate(300deg); opacity: 0; } }
         @keyframes burst { 0% { transform: scale(0.3) translateY(0); opacity: 1; } 100% { transform: scale(1.4) translateY(-40px); opacity: 0; } }
         @media (prefers-reduced-motion: reduce) {
           * { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; }
@@ -1022,18 +1088,7 @@ function PlayZoneSection() {
               boxShadow: `0 6px 16px ${withAlpha(palette.black, 0.12)}`,
             }}
           >
-            {[
-              {
-                id: 'year1' as Level,
-                label: '🐣 Year 1',
-                sub: 'Little learners',
-              },
-              {
-                id: 'year2' as Level,
-                label: '🚀 Year 2',
-                sub: 'Challenge mode',
-              },
-            ].map(t => {
+            {LEVEL_TABS.map(t => {
               const selected = level === t.id;
               return (
                 <Box
@@ -1052,7 +1107,7 @@ function PlayZoneSection() {
                     cursor: 'pointer',
                     userSelect: 'none',
                     borderRadius: '999px',
-                    px: { xs: 2.5, sm: 4 },
+                    px: { xs: 1.75, sm: 4 },
                     py: 1,
                     textAlign: 'center',
                     transition: 'all 0.15s',
@@ -1072,8 +1127,9 @@ function PlayZoneSection() {
                   <Typography
                     sx={{
                       fontWeight: 900,
-                      fontSize: '1.1rem',
+                      fontSize: { xs: '1rem', sm: '1.1rem' },
                       lineHeight: 1.1,
+                      whiteSpace: 'nowrap',
                     }}
                   >
                     {t.label}
@@ -1088,68 +1144,98 @@ function PlayZoneSection() {
             })}
           </Box>
 
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: '1fr',
-                sm: '1fr 1fr',
-                md: '1fr 1fr 1fr',
-              },
-              gap: 3,
-              maxWidth: 900,
-              mx: 'auto',
-            }}
-          >
-            {GAMES_BY_LEVEL[level].map((g, i) => (
-              <Box
-                key={g.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => startGame(g.id)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    startGame(g.id);
-                  }
-                }}
-                sx={{
-                  cursor: 'pointer',
-                  borderRadius: '28px',
-                  p: 3,
-                  color: palette.white,
-                  background: `linear-gradient(150deg, ${g.color} 0%, ${g.color2} 100%)`,
-                  border: `4px solid ${palette.white}`,
-                  boxShadow: `0 10px 0 ${withAlpha(palette.black, 0.12)}, 0 14px 30px ${withAlpha(palette.black, 0.18)}`,
-                  transition: 'transform 0.15s, box-shadow 0.15s',
-                  animation: `pop 0.4s ease ${i * 0.08}s both`,
-                  '&:hover, &:focus-visible': {
-                    transform: 'translateY(-6px) rotate(-1deg)',
-                    boxShadow: `0 14px 0 ${withAlpha(palette.black, 0.12)}, 0 20px 38px ${withAlpha(palette.black, 0.22)}`,
-                    outline: 'none',
-                  },
-                }}
-              >
-                <Typography sx={{ fontSize: '3.4rem', lineHeight: 1, mb: 1 }}>
-                  {g.emoji}
-                </Typography>
+          {GROUPS_BY_LEVEL[level].map((group, gi) => (
+            <Box key={`${level}-${gi}`} sx={{ mb: 4 }}>
+              {group.title && (
                 <Typography
+                  component="h2"
                   sx={{
+                    maxWidth: 900,
+                    mx: 'auto',
+                    mb: 1.5,
+                    textAlign: 'left',
                     fontWeight: 900,
-                    fontSize: '1.4rem',
-                    textShadow: `1px 1px 0 ${withAlpha(palette.black, 0.2)}`,
+                    fontSize: { xs: '1.3rem', sm: '1.6rem' },
+                    color: palette.purple625,
                   }}
                 >
-                  {g.title}
+                  {group.title}
                 </Typography>
-                <Typography
-                  sx={{ fontWeight: 600, opacity: 0.95, fontSize: '0.95rem' }}
-                >
-                  {g.blurb}
-                </Typography>
+              )}
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: {
+                    xs: '1fr 1fr',
+                    sm: '1fr 1fr',
+                    md: '1fr 1fr 1fr',
+                  },
+                  gap: { xs: 1.5, sm: 3 },
+                  maxWidth: 900,
+                  mx: 'auto',
+                }}
+              >
+                {group.games.map((g, i) => (
+                  <Box
+                    key={g.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => startGame(g.id)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        startGame(g.id);
+                      }
+                    }}
+                    sx={{
+                      cursor: 'pointer',
+                      borderRadius: '28px',
+                      p: { xs: 1.5, sm: 3 },
+                      color: palette.white,
+                      background: `linear-gradient(150deg, ${g.color} 0%, ${g.color2} 100%)`,
+                      border: `4px solid ${palette.white}`,
+                      boxShadow: `0 10px 0 ${withAlpha(palette.black, 0.12)}, 0 14px 30px ${withAlpha(palette.black, 0.18)}`,
+                      transition: 'transform 0.15s, box-shadow 0.15s',
+                      animation: `pop 0.4s ease ${i * 0.08}s both`,
+                      '&:hover, &:focus-visible': {
+                        transform: 'translateY(-6px) rotate(-1deg)',
+                        boxShadow: `0 14px 0 ${withAlpha(palette.black, 0.12)}, 0 20px 38px ${withAlpha(palette.black, 0.22)}`,
+                        outline: 'none',
+                      },
+                    }}
+                  >
+                    <Typography
+                      sx={{
+                        fontSize: { xs: '2.6rem', sm: '3.4rem' },
+                        lineHeight: 1,
+                        mb: 1,
+                      }}
+                    >
+                      {g.emoji}
+                    </Typography>
+                    <Typography
+                      sx={{
+                        fontWeight: 900,
+                        fontSize: { xs: '1.1rem', sm: '1.4rem' },
+                        textShadow: `1px 1px 0 ${withAlpha(palette.black, 0.2)}`,
+                      }}
+                    >
+                      {g.title}
+                    </Typography>
+                    <Typography
+                      sx={{
+                        fontWeight: 600,
+                        opacity: 0.95,
+                        fontSize: { xs: '0.85rem', sm: '0.95rem' },
+                      }}
+                    >
+                      {g.blurb}
+                    </Typography>
+                  </Box>
+                ))}
               </Box>
-            ))}
-          </Box>
+            </Box>
+          ))}
         </Box>
       )}
 
@@ -1160,13 +1246,13 @@ function PlayZoneSection() {
             position: 'relative',
             zIndex: 1,
             textAlign: 'center',
-            mt: 4,
+            mt: 0,
             animation: 'pop 0.5s ease both',
           }}
         >
           <Typography
             sx={{
-              fontSize: '4.5rem',
+              fontSize: '3rem',
               animation: 'floaty 3s ease-in-out infinite',
             }}
           >
@@ -1200,6 +1286,7 @@ function PlayZoneSection() {
           >
             You earned {stars} ⭐ in {meta.title}!
           </Typography>
+          <TruckShow key={truckLevel} level={truckLevel} muted={muted} />
           <Box
             sx={{
               display: 'flex',
@@ -1210,10 +1297,10 @@ function PlayZoneSection() {
             }}
           >
             <PlayButton
-              color={palette.teal375}
-              onClick={() => startGame(meta.id)}
+              color={palette.teal725}
+              onClick={() => startGame(meta.id, truckLevel + 1)}
             >
-              🔁 Play Again
+              🚀 Keep Going — Level {truckLevel + 1}
             </PlayButton>
             <PlayButton color={palette.purple425} onClick={backToHub}>
               🎪 Pick Another
@@ -1223,7 +1310,14 @@ function PlayZoneSection() {
       )}
 
       {/* ─── TRACING (free drawing, no rounds) ─── */}
-      {activeGame === 'letterTrace' && <LetterTracing />}
+      {activeGame && isTrace(activeGame) && (
+        <LetterTracing
+          key={activeGame}
+          mode={activeGame === 'numberTrace' ? 'numbers' : 'letters'}
+          muted={muted}
+          onStar={addStar}
+        />
+      )}
 
       {/* ─── PLAYING ─── */}
       {activeGame && !finished && round && meta && (
@@ -1236,30 +1330,26 @@ function PlayZoneSection() {
             mt: 1,
           }}
         >
+          {picked === round.answer && <Confetti />}
           {/* progress */}
           <Box sx={{ mb: 2 }}>
             <Box
               sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}
             >
-              <Typography sx={{ fontWeight: 800, color: meta.color }}>
+              <Typography sx={{ fontWeight: 800, color: palette.purple625 }}>
                 {meta.emoji} {meta.title}
+                {truckLevel > 1 && ` · Level ${truckLevel}`}
               </Typography>
               <Typography sx={{ fontWeight: 800, color: palette.purple475 }}>
                 Round {roundNum} / {ROUNDS_PER_GAME}
               </Typography>
             </Box>
-            <LinearProgress
-              variant="determinate"
-              value={((roundNum - 1) / ROUNDS_PER_GAME) * 100}
-              sx={{
-                height: 14,
-                borderRadius: 999,
-                bgcolor: withAlpha(palette.white, 0.7),
-                '& .MuiLinearProgress-bar': {
-                  borderRadius: 999,
-                  background: `linear-gradient(90deg, ${meta.color}, ${meta.color2})`,
-                },
-              }}
+            <TruckRoad
+              done={roundNum - 1 + (picked ? 1 : 0)}
+              total={ROUNDS_PER_GAME}
+              level={truckLevel}
+              jump={picked === round.answer}
+              turbo={streak >= 3}
             />
           </Box>
 
@@ -1268,7 +1358,6 @@ function PlayZoneSection() {
               round={round}
               picked={picked}
               roundNum={roundNum}
-              muted={muted}
               onPick={handlePick}
             />
           ) : isFrogGame ? (
@@ -1294,12 +1383,23 @@ function PlayZoneSection() {
                   mb: 3,
                 }}
               >
+                {round.visual && (
+                  <RoundPicture
+                    key={`picture-${roundNum}`}
+                    visual={round.visual}
+                    muted={muted}
+                    locked={picked !== null}
+                  />
+                )}
                 <Typography
+                  component="div"
                   key={roundNum}
                   sx={{
                     fontSize: round.displaySmall
                       ? { xs: '1.4rem', sm: '1.7rem' }
-                      : { xs: '2.6rem', sm: '3.4rem' },
+                      : round.displayRow
+                        ? { xs: '1.65rem', sm: '2.9rem' }
+                        : { xs: '2.6rem', sm: '3.4rem' },
                     fontWeight: round.displaySmall ? 800 : 900,
                     lineHeight: 1.3,
                     whiteSpace: 'pre-line',
@@ -1309,7 +1409,17 @@ function PlayZoneSection() {
                     wordBreak: 'break-word',
                   }}
                 >
-                  {round.display}
+                  {round.count ? (
+                    <TapToCount
+                      {...round.count}
+                      muted={muted}
+                      locked={picked !== null}
+                    />
+                  ) : muted && round.spokenOnly ? (
+                    round.spokenOnly
+                  ) : (
+                    round.display
+                  )}
                 </Typography>
                 <Typography
                   sx={{
@@ -1320,13 +1430,39 @@ function PlayZoneSection() {
                 >
                   {round.prompt}
                 </Typography>
+                {round.say && !muted && (
+                  <Button
+                    onClick={() => speak(round.say!)}
+                    startIcon={<VolumeUpIcon />}
+                    sx={{
+                      mt: 1.5,
+                      px: 3,
+                      minHeight: 48,
+                      borderRadius: '999px',
+                      textTransform: 'none',
+                      fontWeight: 800,
+                      fontSize: '1rem',
+                      color: palette.teal725,
+                      bgcolor: palette.teal25,
+                      border: `3px solid ${palette.teal375}`,
+                    }}
+                  >
+                    Hear it again
+                  </Button>
+                )}
               </Box>
 
               {/* options */}
               <Box
                 sx={{
                   display: 'grid',
-                  gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' },
+                  gridTemplateColumns:
+                    round.options.length === 4
+                      ? {
+                          xs: 'repeat(2, minmax(0, 1fr))',
+                          sm: 'repeat(4, minmax(0, 1fr))',
+                        }
+                      : `repeat(${round.options.length}, minmax(0, 1fr))`,
                   gap: 2,
                 }}
               >
@@ -1334,6 +1470,13 @@ function PlayZoneSection() {
                   const isPicked = picked === opt;
                   const isAnswer = opt === round.answer;
                   const reveal = picked !== null;
+                  const wasTried = tried.includes(opt);
+                  const art = round.art?.[opt];
+                  // a caption can give the answer away, so it often waits
+                  const showCaption =
+                    !art ||
+                    round.captions === 'always' ||
+                    (round.captions === 'after' && reveal);
                   let bg = `linear-gradient(150deg, ${palette.white} 0%, ${palette.purple25} 100%)`;
                   let border = palette.purple300;
                   let textColor = palette.purple750;
@@ -1350,7 +1493,8 @@ function PlayZoneSection() {
                     <Box
                       key={opt}
                       role="button"
-                      tabIndex={reveal ? -1 : 0}
+                      tabIndex={reveal || wasTried ? -1 : 0}
+                      aria-disabled={reveal || wasTried}
                       aria-label={`Answer ${opt}`}
                       onClick={() => handlePick(opt)}
                       onKeyDown={e => {
@@ -1379,10 +1523,12 @@ function PlayZoneSection() {
                             : `0 6px 0 ${withAlpha(palette.black, 0.12)}`,
                         transition: 'transform 0.12s, box-shadow 0.12s',
                         position: 'relative',
-                        minHeight: 64,
+                        minHeight: { xs: 76, sm: 116 },
                         display: 'flex',
+                        flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
+                        opacity: wasTried && !reveal ? 0.35 : 1,
                         animation:
                           reveal && isAnswer ? 'pop 0.4s ease both' : 'none',
                         '&:hover': reveal
@@ -1397,7 +1543,8 @@ function PlayZoneSection() {
                         },
                       }}
                     >
-                      {opt}
+                      {art && <OptionPicture art={art} />}
+                      {showCaption && <span>{opt}</span>}
                       {reveal && isAnswer && (
                         <Box
                           aria-hidden
@@ -1427,7 +1574,8 @@ function PlayZoneSection() {
                 sx={{
                   display: 'inline-block',
                   fontWeight: 900,
-                  fontSize: '1.6rem',
+                  // a hint is a whole sentence, so it is a bit smaller
+                  fontSize: picked ? '1.6rem' : '1.3rem',
                   color:
                     picked === round.answer
                       ? palette.teal725
@@ -1445,13 +1593,38 @@ function PlayZoneSection() {
   );
 }
 
+// ─── Confetti over the game after a right answer ─────────────────────────────
+function Confetti() {
+  return (
+    <Box
+      aria-hidden
+      sx={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 5 }}
+    >
+      {Array.from({ length: 14 }, (_, i) => (
+        <Box
+          key={i}
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: `${2 + i * 6.8}%`,
+            fontSize: '1.5rem',
+            animation: `confettiFall ${1.2 + (i % 3) * 0.3}s ease-in ${(i % 4) * 0.1}s both`,
+          }}
+        >
+          {['⭐', '🎉', '💛', '🎈', '✨'][i % 5]}
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 // ─── Little reusable chunky button ────────────────────────────────────────────
 function PlayButton({
   children,
   color,
   onClick,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   color: string;
   onClick: () => void;
 }) {

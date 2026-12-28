@@ -395,7 +395,7 @@ function Dashboard() {
               <Typography
                 sx={{ color: palette.orange75, mb: 2, fontSize: '0.95rem' }}
               >
-                ABC &amp; counting games — learn while you play!
+                Kindy, Year 1 &amp; Year 2 games — learn while you play!
               </Typography>
               {playStars > 0 ? (
                 <Chip

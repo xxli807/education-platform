@@ -1,6 +1,6 @@
 import { palette, withAlpha } from '../theme/palette';
 import { Box, Typography } from '@mui/material';
-import { useEffect } from 'react';
+import TapToCount from './TapToCount';
 
 /** The slice of a Play-Zone round the river scene needs. */
 export interface FrogRound {
@@ -8,6 +8,7 @@ export interface FrogRound {
   prompt: string;
   options: string[];
   answer: string;
+  count?: { emoji: string; rows: number[] };
 }
 
 /** Stone spots along the river, staggered like a real crossing (percent / px). */
@@ -20,16 +21,8 @@ const STONE_POS = [
 
 const FROG_START = { left: '5%', bottom: 26 };
 
-function speak(text: string) {
-  if (typeof window === 'undefined' || !window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.9;
-  window.speechSynthesis.speak(u);
-}
-
 /**
- * Animated frog-crossing-the-river scene used by the Year 1 letter and
+ * Animated frog-crossing-the-river scene used by the Kindy / Year 1 letter and
  * counting games. Each stepping stone carries an answer option; tapping one
  * makes the frog leap onto it. Round flow (locking, scoring, auto-advance)
  * stays with the parent — this component is only the fun.
@@ -55,23 +48,15 @@ function FrogRiver({
   const frogSpot = pickedIdx >= 0 ? STONE_POS[pickedIdx] : FROG_START;
   const success = reveal && pickedIdx === answerIdx;
 
-  // say the task out loud at the start of each round
-  useEffect(() => {
-    if (muted) return;
-    speak(
-      mode === 'letters'
-        ? `${round.answer}! Hop to the little ${round.answer}!`
-        : 'Count them, then hop to that number!'
-    );
-    // re-run per round only — round.answer changes with roundNum
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roundNum, muted]);
-
   return (
     <Box
       sx={{
         position: 'relative',
-        height: { xs: 330, sm: 380 },
+        // a tall pile to count needs more river, or its sign hides a stone
+        height: {
+          xs: (round.count?.rows.length ?? 0) > 2 ? 450 : 330,
+          sm: (round.count?.rows.length ?? 0) > 2 ? 430 : 380,
+        },
         borderRadius: '28px',
         border: `5px solid ${palette.white}`,
         boxShadow: `0 12px 30px ${withAlpha(palette.black, 0.15)}`,
@@ -173,32 +158,46 @@ function FrogRiver({
           top: 10,
           left: '50%',
           transform: 'translateX(-50%)',
-          maxWidth: '72%',
-          px: 2.5,
+          width: 'max-content',
+          maxWidth: { xs: '80%', sm: '72%' },
+          px: 2,
           py: 1,
           borderRadius: '18px',
           bgcolor: withAlpha(palette.white, 0.92),
           border: `4px solid ${palette.amber625}`,
           boxShadow: `0 6px 14px ${withAlpha(palette.black, 0.18)}`,
           textAlign: 'center',
-          animation: 'signBob 5s ease-in-out infinite',
+          // things to touch and count must keep still
+          animation: round.count ? 'none' : 'signBob 5s ease-in-out infinite',
           zIndex: 2,
         }}
       >
         <Typography
+          component="div"
           key={roundNum}
           sx={{
             fontWeight: 900,
             color: palette.slate950,
             lineHeight: 1.25,
             wordBreak: 'break-word',
+            whiteSpace: 'pre-line',
             fontSize:
-              mode === 'numbers' && round.display.length > 12
-                ? { xs: '1.15rem', sm: '1.5rem' }
+              mode === 'numbers'
+                ? { xs: '1.3rem', sm: '1.6rem' }
                 : { xs: '2.2rem', sm: '2.8rem' },
           }}
         >
-          {round.display}
+          {round.count ? (
+            <TapToCount
+              key={roundNum}
+              emoji={round.count.emoji}
+              rows={round.count.rows}
+              muted={muted}
+              locked={reveal}
+            />
+          ) : (
+            round.display
+          )}
         </Typography>
         <Typography
           sx={{
@@ -339,7 +338,6 @@ function FrogRiver({
           </Box>
         )}
       </Box>
-
     </Box>
   );
 }
