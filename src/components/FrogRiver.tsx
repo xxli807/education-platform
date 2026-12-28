@@ -1,5 +1,6 @@
 import { palette, withAlpha } from '../theme/palette';
 import { Box, Typography } from '@mui/material';
+import TapToCount from './TapToCount';
 
 /** The slice of a Play-Zone round the river scene needs. */
 export interface FrogRound {
@@ -7,6 +8,7 @@ export interface FrogRound {
   prompt: string;
   options: string[];
   answer: string;
+  count?: { emoji: string; rows: number[] };
 }
 
 /** Stone spots along the river, staggered like a real crossing (percent / px). */
@@ -30,12 +32,14 @@ function FrogRiver({
   picked,
   roundNum,
   mode,
+  muted,
   onPick,
 }: {
   round: FrogRound;
   picked: string | null;
   roundNum: number;
   mode: 'letters' | 'numbers';
+  muted: boolean;
   onPick: (opt: string) => void;
 }) {
   const reveal = picked !== null;
@@ -50,8 +54,8 @@ function FrogRiver({
         position: 'relative',
         // a tall pile to count needs more river, or its sign hides a stone
         height: {
-          xs: round.display.split('\n').length > 2 ? 420 : 330,
-          sm: 380,
+          xs: (round.count?.rows.length ?? 0) > 2 ? 450 : 330,
+          sm: (round.count?.rows.length ?? 0) > 2 ? 430 : 380,
         },
         borderRadius: '28px',
         border: `5px solid ${palette.white}`,
@@ -154,19 +158,22 @@ function FrogRiver({
           top: 10,
           left: '50%',
           transform: 'translateX(-50%)',
-          maxWidth: '72%',
-          px: 2.5,
+          width: 'max-content',
+          maxWidth: { xs: '80%', sm: '72%' },
+          px: 2,
           py: 1,
           borderRadius: '18px',
           bgcolor: withAlpha(palette.white, 0.92),
           border: `4px solid ${palette.amber625}`,
           boxShadow: `0 6px 14px ${withAlpha(palette.black, 0.18)}`,
           textAlign: 'center',
-          animation: 'signBob 5s ease-in-out infinite',
+          // things to touch and count must keep still
+          animation: round.count ? 'none' : 'signBob 5s ease-in-out infinite',
           zIndex: 2,
         }}
       >
         <Typography
+          component="div"
           key={roundNum}
           sx={{
             fontWeight: 900,
@@ -180,7 +187,17 @@ function FrogRiver({
                 : { xs: '2.2rem', sm: '2.8rem' },
           }}
         >
-          {round.display}
+          {round.count ? (
+            <TapToCount
+              key={roundNum}
+              emoji={round.count.emoji}
+              rows={round.count.rows}
+              muted={muted}
+              locked={reveal}
+            />
+          ) : (
+            round.display
+          )}
         </Typography>
         <Typography
           sx={{

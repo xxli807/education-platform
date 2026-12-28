@@ -102,12 +102,15 @@ export function TruckRoad({
   total,
   level,
   jump,
+  turbo,
 }: {
   done: number;
   total: number;
   level: number;
   /** true while a right answer is being celebrated */
   jump: boolean;
+  /** three or more right in a row: flames out the back */
+  turbo: boolean;
 }) {
   return (
     <Box
@@ -153,8 +156,25 @@ export function TruckRoad({
       >
         <Box
           key={String(jump)}
-          sx={{ animation: jump ? 'truckHop 0.7s ease both' : 'none' }}
+          sx={{
+            position: 'relative',
+            animation: jump ? 'truckHop 0.7s ease both' : 'none',
+          }}
         >
+          {turbo && (
+            <Box
+              sx={{
+                position: 'absolute',
+                right: '88%',
+                top: 8,
+                fontSize: '1.5rem',
+                lineHeight: 1,
+                transform: 'rotate(-90deg)',
+              }}
+            >
+              🔥
+            </Box>
+          )}
           <MonsterTruck level={level} rolling={jump} />
         </Box>
       </Box>

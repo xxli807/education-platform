@@ -15,6 +15,7 @@ import LetterTracing from './LetterTracing';
 import FrogRiver from './FrogRiver';
 import GiraffeTree from './GiraffeTree';
 import { TruckRoad, TruckShow } from './MonsterTruck';
+import TapToCount from './TapToCount';
 import { OptionPicture, RoundPicture } from './PlayArt';
 import {
   KINDY_ROUNDS,
@@ -388,6 +389,15 @@ const CORRECT_CHEERS = [
   'Super! 🚀',
   'Brilliant! 💫',
   'High five! ✋',
+];
+/** said aloud, so a child who can't read still hears the praise */
+const SPOKEN_CHEERS = [
+  'Yay!',
+  'Awesome!',
+  'You got it!',
+  'Super!',
+  'Brilliant!',
+  'High five!',
 ];
 const WRONG_CHEERS = [
   'Try again! 💪',
@@ -771,6 +781,8 @@ function PlayZoneSection() {
   const [totalStars, setTotalStars] = useState(() =>
     Number(localStorage.getItem('playTotalStars') || '0')
   );
+  /** right first time, in a row: three or more turns on the turbo */
+  const [streak, setStreak] = useState(0);
   const seenRounds = useRef(new Set<string>());
   const nextTimer = useRef<number | undefined>(undefined);
 
@@ -794,6 +806,7 @@ function PlayZoneSection() {
       setActiveGame(id);
       setTruckLevel(atLevel);
       setStars(0);
+      setStreak(0);
       setRoundNum(1);
       setPicked(null);
       setTried([]);
@@ -842,25 +855,55 @@ function PlayZoneSection() {
       // little ones get another go on the cards instead of just being told
       const canRetry = !!round.say && !isFrogGame && !isGiraffeGame;
       if (!ok && canRetry) {
+        const hint = round.hint?.(opt) ?? 'Try again!';
         setTried(t => [...t, opt]);
-        setFeedback('Not that one. Try again! 💪');
-        if (!muted) speak('Not that one. Try again!');
+        setStreak(0);
+        setFeedback(`${hint} 💪`);
+        if (!muted) speak(`Not that one. ${hint}`);
         return;
       }
-      const earned = stars + (ok && tried.length === 0 ? 1 : 0);
+      const firstTry = ok && tried.length === 0;
+      const earned = stars + (firstTry ? 1 : 0);
+      const run = firstTry ? streak + 1 : 0;
+      const turbo = run > 0 && run % 3 === 0;
       setPicked(opt);
-      setFeedback(tried.length > 0 ? 'You found it! 👏' : cheer(ok));
+      setStreak(run);
+      setFeedback(
+        turbo
+          ? `${run} in a row! Turbo truck! 🔥`
+          : tried.length > 0
+            ? 'You found it! 👏'
+            : cheer(ok)
+      );
       setStars(earned);
-      if (round.sayAfter && !muted) speak(round.sayAfter);
-      // auto-advance after a beat so kids see (and hear) the result
-      const wait = round.sayAfter ? (ok ? 2600 : 3400) : ok ? 900 : 1500;
-      nextTimer.current = window.setTimeout(() => nextRound(earned), wait);
+
+      // move on by itself, once kids have seen (and heard) the result
+      const next = (wait: number) => {
+        window.clearTimeout(nextTimer.current);
+        nextTimer.current = window.setTimeout(() => nextRound(earned), wait);
+      };
+      if (!round.sayAfter || muted) {
+        next(round.sayAfter ? (ok ? 2600 : 3400) : ok ? 900 : 1500);
+        return;
+      }
+      const praise = turbo
+        ? `${run} in a row! Turbo truck!`
+        : tried.length > 0
+          ? 'You found it!'
+          : ok
+            ? pick(SPOKEN_CHEERS)
+            : 'Good try!';
+      const words = `${praise} ${round.sayAfter}`;
+      // in case the voice never reports that it finished
+      next(2500 + words.length * 90);
+      speak(words, undefined, () => next(ok ? 500 : 1000));
     },
     [
       round,
       picked,
       tried,
       stars,
+      streak,
       muted,
       chime,
       nextRound,
@@ -913,6 +956,7 @@ function PlayZoneSection() {
         @keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
         @keyframes wobble { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
         @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+        @keyframes confettiFall { 0% { transform: translateY(-30px) rotate(0); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(440px) rotate(300deg); opacity: 0; } }
         @keyframes burst { 0% { transform: scale(0.3) translateY(0); opacity: 1; } 100% { transform: scale(1.4) translateY(-40px); opacity: 0; } }
         @media (prefers-reduced-motion: reduce) {
           * { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; }
@@ -1286,6 +1330,7 @@ function PlayZoneSection() {
             mt: 1,
           }}
         >
+          {picked === round.answer && <Confetti />}
           {/* progress */}
           <Box sx={{ mb: 2 }}>
             <Box
@@ -1304,6 +1349,7 @@ function PlayZoneSection() {
               total={ROUNDS_PER_GAME}
               level={truckLevel}
               jump={picked === round.answer}
+              turbo={streak >= 3}
             />
           </Box>
 
@@ -1320,6 +1366,7 @@ function PlayZoneSection() {
               picked={picked}
               roundNum={roundNum}
               mode={activeGame === 'letterMatch' ? 'letters' : 'numbers'}
+              muted={muted}
               onPick={handlePick}
             />
           ) : (
@@ -1336,8 +1383,16 @@ function PlayZoneSection() {
                   mb: 3,
                 }}
               >
-                {round.visual && <RoundPicture visual={round.visual} />}
+                {round.visual && (
+                  <RoundPicture
+                    key={`picture-${roundNum}`}
+                    visual={round.visual}
+                    muted={muted}
+                    locked={picked !== null}
+                  />
+                )}
                 <Typography
+                  component="div"
                   key={roundNum}
                   sx={{
                     fontSize: round.displaySmall
@@ -1354,7 +1409,17 @@ function PlayZoneSection() {
                     wordBreak: 'break-word',
                   }}
                 >
-                  {muted && round.spokenOnly ? round.spokenOnly : round.display}
+                  {round.count ? (
+                    <TapToCount
+                      {...round.count}
+                      muted={muted}
+                      locked={picked !== null}
+                    />
+                  ) : muted && round.spokenOnly ? (
+                    round.spokenOnly
+                  ) : (
+                    round.display
+                  )}
                 </Typography>
                 <Typography
                   sx={{
@@ -1509,7 +1574,8 @@ function PlayZoneSection() {
                 sx={{
                   display: 'inline-block',
                   fontWeight: 900,
-                  fontSize: '1.6rem',
+                  // a hint is a whole sentence, so it is a bit smaller
+                  fontSize: picked ? '1.6rem' : '1.3rem',
                   color:
                     picked === round.answer
                       ? palette.teal725
@@ -1523,6 +1589,31 @@ function PlayZoneSection() {
           </Box>
         </Box>
       )}
+    </Box>
+  );
+}
+
+// ─── Confetti over the game after a right answer ─────────────────────────────
+function Confetti() {
+  return (
+    <Box
+      aria-hidden
+      sx={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 5 }}
+    >
+      {Array.from({ length: 14 }, (_, i) => (
+        <Box
+          key={i}
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: `${2 + i * 6.8}%`,
+            fontSize: '1.5rem',
+            animation: `confettiFall ${1.2 + (i % 3) * 0.3}s ease-in ${(i % 4) * 0.1}s both`,
+          }}
+        >
+          {['⭐', '🎉', '💛', '🎈', '✨'][i % 5]}
+        </Box>
+      ))}
     </Box>
   );
 }

@@ -35,6 +35,10 @@ export interface Round {
   /** render the display so a row of pictures fits on one line */
   displayRow?: boolean;
   visual?: RoundVisual;
+  /** pictures the child can touch to count, drawn instead of `display` */
+  count?: { emoji: string; rows: number[]; plus?: boolean };
+  /** help after tapping a wrong card — must never give away the answer */
+  hint?: (tapped: string) => string;
   /** read aloud when the round starts — must never give away the answer */
   say?: string;
   /** read aloud once answered, to teach the point */

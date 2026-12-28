@@ -429,18 +429,26 @@ function sightWordRound(words: string[], count: number): Round {
     answer: word,
     bigOptions: true,
     say: `Find the word: ${word}. ${word}.`,
+    hint: tapped => `That one says ${tapped}. Find ${word}.`,
     sayAfter: `That word is ${word}.`,
     spokenOnly: word,
   };
 }
 
 function countRound(n: number, options: string[]): Round {
+  const emoji = pick(COUNT_EMOJIS);
   return {
-    display: inFives(pick(COUNT_EMOJIS), n),
-    prompt: 'Count them, then hop to that number!',
+    display: inFives(emoji, n),
+    count: {
+      emoji,
+      rows: Array.from({ length: Math.ceil(n / 5) }, (_, i) =>
+        Math.min(5, n - i * 5)
+      ),
+    },
+    prompt: 'Touch and count, then hop to that number!',
     options,
     answer: String(n),
-    say: 'Count them, then hop to that number!',
+    say: 'Touch each one to count, then hop to that number!',
     sayAfter: `There ${n === 1 ? 'is' : 'are'} ${n}.`,
   };
 }
@@ -498,6 +506,8 @@ export const KINDY_ROUNDS: Record<
       art: emojiArt(pics),
       captions: 'after',
       say: `${target[0]}. Which one starts with the same sound as ${target[0]}? ${list(options)}?`,
+      hint: tapped =>
+        `${target[0]}, ${tapped}. Those start with different sounds.`,
       sayAfter: `${target[0]}, ${partner[0]}. They start with the same sound.`,
     };
   },
@@ -515,6 +525,7 @@ export const KINDY_ROUNDS: Record<
       art: emojiArt(pics),
       captions: 'after',
       say: `${target[0]}. Which one rhymes with ${target[0]}? ${list(options)}?`,
+      hint: tapped => `${target[0]}, ${tapped}. Those don't rhyme.`,
       sayAfter: `${target[0]}, ${partner[0]}. They rhyme!`,
     };
   },
@@ -534,6 +545,7 @@ export const KINDY_ROUNDS: Record<
       },
       captions: 'always',
       say: `${word}. Say it and clap it. How many claps in ${word}?`,
+      hint: () => `Say ${word} slowly, and clap each part.`,
       sayAfter: `${word} has ${plural(count, 'clap')}.`,
     };
   },
@@ -549,12 +561,13 @@ export const KINDY_ROUNDS: Record<
     const n = randInt(1, 10);
     return {
       display: '',
-      prompt: 'How many dots?',
+      prompt: 'Touch and count. How many dots?',
       options: numbersNear(n, choices, 0, 10),
       answer: String(n),
       bigOptions: true,
       visual: { kind: 'tenFrame', n },
-      say: 'How many dots can you see?',
+      say: 'Touch each dot to count. How many dots?',
+      hint: () => 'Touch each dot and count again.',
       sayAfter:
         n > 5 && n < 10
           ? `${n}. That is 5 and ${n - 5} more.`
@@ -574,6 +587,7 @@ export const KINDY_ROUNDS: Record<
       answer: String(next),
       bigOptions: true,
       say: `${down ? 'Counting back. ' : ''}${seq.join(', ')}. What comes next?`,
+      hint: () => `Say it with me: ${seq.join(', ')}, and then?`,
       sayAfter: `${seq.join(', ')}, ${next}.`,
     };
   },
@@ -597,6 +611,10 @@ export const KINDY_ROUNDS: Record<
       say: more
         ? 'Which box has more?'
         : 'Which box has fewer? That means not as many.',
+      hint: () =>
+        more
+          ? 'Look for the box with lots.'
+          : 'Look for the box with only a few.',
       sayAfter: `${answer} is ${more ? 'more' : 'fewer'} than ${a + b - answer}.`,
     };
   },
@@ -635,6 +653,8 @@ export const KINDY_ROUNDS: Record<
       ),
       captions: 'after',
       say: `Find the ${name}.`,
+      hint: tapped =>
+        `That is ${tapped === 'oval' ? 'an' : 'a'} ${tapped}. Find the ${name}.`,
       sayAfter: {
         circle: 'A circle is round all the way.',
         square: 'A square has 4 sides, all the same.',
@@ -668,6 +688,7 @@ export const KINDY_ROUNDS: Record<
       bigOptions: true,
       displayRow: true,
       say: 'Look at the pattern. What comes next?',
+      hint: () => 'Point to each picture and say it out loud.',
       sayAfter: 'The pattern goes over and over again.',
     };
   },
@@ -702,6 +723,7 @@ export const KINDY_ROUNDS: Record<
       answer: big ? 'large' : 'small',
       art,
       say: `Which one is the ${word}?`,
+      hint: () => `Look at all three. Find the ${word}.`,
       sayAfter: `Yes, that is the ${word}.`,
     };
   },
@@ -718,6 +740,7 @@ export const KINDY_ROUNDS: Record<
       art: emojiArt(pics),
       captions: 'after',
       say: 'Three of these go together. Which one does not belong?',
+      hint: tapped => `${tapped}. That is ${group.one}, like the others.`,
       sayAfter: `${odd[0]}. That is not ${group.one}.`,
     };
   },
@@ -734,6 +757,8 @@ export const KINDY_ROUNDS: Record<
       answer: seq[gap],
       bigOptions: true,
       say: 'Which letter is missing? Sing the alphabet to help you.',
+      hint: () =>
+        `What comes after ${seq[gap - 1].toUpperCase()} in the alphabet?`,
       sayAfter: seq.map(l => l.toUpperCase()).join(', '),
     };
   },
@@ -747,6 +772,7 @@ export const KINDY_ROUNDS: Record<
       answer: word[1],
       bigOptions: true,
       say: `${word}. Which letter goes in the middle of ${word}?`,
+      hint: () => `Say ${word} slowly. Listen to the middle.`,
       sayAfter: `${word[0].toUpperCase()}, ${word[1].toUpperCase()}, ${word[2].toUpperCase()}. ${word}.`,
     };
   },
@@ -762,6 +788,7 @@ export const KINDY_ROUNDS: Record<
       art: emojiArt(pics),
       captions: 'after',
       say: 'Sound out the word, then tap the picture.',
+      hint: tapped => `That is ${tapped}. Look at each letter.`,
       sayAfter: `The word is ${word}.`,
     };
   },
@@ -779,12 +806,14 @@ export const KINDY_ROUNDS: Record<
     const emoji = pick(COUNT_EMOJIS);
     return {
       display: `${emoji.repeat(a)}\n➕\n${emoji.repeat(b)}`,
+      count: { emoji, rows: [a, b], plus: true },
       prompt: `${a} + ${b} = ?`,
       options: numbersNear(a + b, 4, 1, 18),
       answer: String(a + b),
       bigOptions: true,
       displayRow: true,
       say: `What is ${a} plus ${b}?`,
+      hint: () => 'Touch each one and count them all.',
       sayAfter: `${a} plus ${b} equals ${a + b}.`,
     };
   },
@@ -800,6 +829,7 @@ export const KINDY_ROUNDS: Record<
       bigOptions: true,
       displayRow: true,
       say: `There were ${a}. We take away ${b}. How many are left?`,
+      hint: () => 'Count the ones that are not crossed out.',
       sayAfter: `${a} take away ${b} equals ${a - b}.`,
     };
   },
@@ -814,6 +844,7 @@ export const KINDY_ROUNDS: Record<
       answer: String(total - a),
       bigOptions: true,
       say: `${a} and what makes ${total}?`,
+      hint: () => `Start at ${a} and count up to ${total}.`,
       sayAfter: `${a} and ${total - a} make ${total}.`,
     };
   },
@@ -838,6 +869,7 @@ export const KINDY_ROUNDS: Record<
       answer: String(seq[gap]),
       bigOptions: true,
       say: `Which number comes ${where}?`,
+      hint: () => `Start at ${start - 1} and count up slowly.`,
       sayAfter: `${seq.join(', ')}.`,
     };
   },
@@ -856,6 +888,7 @@ export const KINDY_ROUNDS: Record<
       answer: String(next),
       bigOptions: true,
       say: `Counting by ${step}s. ${seq.join(', ')}. What comes next?`,
+      hint: () => `What is ${seq[3]} and ${step} more?`,
       sayAfter: `${seq.join(', ')}, ${next}.`,
     };
   },
@@ -880,6 +913,10 @@ export const KINDY_ROUNDS: Record<
       answer,
       visual: { kind: 'clock', hour, half },
       say: 'What time is it? Look at the short hand first.',
+      hint: () =>
+        half
+          ? 'The long hand points to 6. That means half past.'
+          : "The long hand points to 12. That means o'clock.",
       sayAfter: `It is ${answer}.`,
     };
   },
@@ -900,6 +937,7 @@ export const KINDY_ROUNDS: Record<
       options,
       answer,
       say: `What day comes just ${word} ${DAYS[i]}? ${list(options)}?`,
+      hint: () => 'Say the days in order, starting from Monday.',
       sayAfter: `${answer} comes just ${word} ${DAYS[i]}.`,
     };
   },

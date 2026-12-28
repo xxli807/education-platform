@@ -1,6 +1,8 @@
 import { palette } from '../theme/palette';
 import { Box } from '@mui/material';
 import type { ReactNode } from 'react';
+import { CountBadge } from './TapToCount';
+import { useTapCount } from '../utils/useTapCount';
 import type { OptionArt, RoundVisual, ShapeName } from '../data/playTypes';
 
 const HUES = [
@@ -96,12 +98,21 @@ export function OptionPicture({ art }: { art: OptionArt }) {
   );
 }
 
-/** The drawing on a question card. */
-export function RoundPicture({ visual }: { visual: RoundVisual }) {
+/** The drawing on a question card. Remount (key) for each question. */
+export function RoundPicture({
+  visual,
+  muted,
+  locked,
+}: {
+  visual: RoundVisual;
+  muted: boolean;
+  locked: boolean;
+}) {
+  const { tap, numberOf } = useTapCount(muted, locked);
   if (visual.kind === 'tenFrame')
     return (
       <Box
-        role="img"
+        role="group"
         aria-label="Ten frame with dots"
         sx={{
           display: 'inline-grid',
@@ -125,13 +136,30 @@ export function RoundPicture({ visual }: { visual: RoundVisual }) {
           >
             {i < visual.n && (
               <Box
+                component="button"
+                type="button"
+                aria-label={
+                  numberOf(i) ? `Counted ${numberOf(i)}` : 'Count this dot'
+                }
+                onClick={() => tap(i)}
                 sx={{
+                  position: 'relative',
+                  display: 'block',
                   width: '100%',
                   height: '100%',
+                  p: 0,
+                  border: 0,
                   borderRadius: '50%',
+                  cursor: locked ? 'default' : 'pointer',
+                  touchAction: 'manipulation',
                   bgcolor: palette.red425,
+                  '&:focus-visible': {
+                    outline: `3px solid ${palette.purple675}`,
+                  },
                 }}
-              />
+              >
+                {numberOf(i) > 0 && <CountBadge n={numberOf(i)} />}
+              </Box>
             )}
           </Box>
         ))}
